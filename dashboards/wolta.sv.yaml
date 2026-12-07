@@ -43,6 +43,19 @@ views:
                 entity: sensor.wolta_facit_i_ar
                 name: "Facit i år"
 
+          # ── Den här månaden (v0.59.0+) ──────────────────────────────────
+          - type: entities
+            title: Den här månaden
+            entities:
+              - entity: sensor.wolta_batteriets_besparing_manad
+                name: Batteriets besparing
+              - entity: sensor.wolta_elkostnad_per_forbrukad_kwh_manad
+                name: Kostnad per förbrukad kWh
+              - entity: sensor.wolta_elkostnad_per_forbrukad_kwh_utan_batteri_manad
+                name: Utan batteri
+              - entity: sensor.wolta_snittpris_kopt_el_manad
+                name: Snittpris köpt el
+
           # ── IRR och återbetalningstid ────────────────────────────────────
           - type: horizontal-stack
             cards:

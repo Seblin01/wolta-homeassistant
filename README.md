@@ -20,6 +20,7 @@ Only complete quarters are uploaded: see [which quarters are uploaded](docs/conf
 ## Sensors
 
 - **Results:** optimisation grade, comparison grade, battery value per year, plant savings per year, IRR, payback time, actual savings this year, data status and computation status, and a **Recompute** button. The optimisation grade and the battery value work in all supported price zones; plant savings, IRR, payback time and actual savings are for SE1–SE4 only.
+- **Monthly cost:** the running month's electricity cost per consumed kWh with and without the battery, the average price of purchased electricity, and the battery's saving this month in your currency (with last month's figures as attributes). See [Monthly cost](docs/sensors.md#monthly-cost-v0590).
 - **Prices (SE1–SE4, information only):** spot price (enabled by default), and spot price with forecast, purchase price, sale price, and purchase and sale price with forecast (disabled by default).
 
 What each sensor and attribute means: [Sensors](docs/sensors.md).
