@@ -804,6 +804,9 @@
       "avg_price_bought_month": {
         "name": "Snittpris köpt el, månad"
       },
+      "battery_saving_month": {
+        "name": "Batteriets besparing, månad"
+      },
       "datastatus": {
         "name": "Datastatus"
       },

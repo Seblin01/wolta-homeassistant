@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -923,8 +924,24 @@ MONTHLY_COST_DESCRIPTIONS: tuple[WoltaSensorEntityDescription, ...] = (
 )
 
 
+# The battery's saving this month in currency. A total that restarts every month, so the
+# entity reports last_reset (WoltaMonthlySavingSensor) and statistics sum it per month.
+MONTHLY_SAVING_DESCRIPTION = WoltaSensorEntityDescription(
+    key="battery_saving_month",
+    translation_key="battery_saving_month",
+    device_class=SensorDeviceClass.MONETARY,
+    state_class=SensorStateClass.TOTAL,
+    suggested_display_precision=0,
+    value_fn=_monthly_value("battery_saving_sek"),
+    available_fn=_monthly_available("battery_saving_sek"),
+    attr_fn=_monthly_attr_fn(
+        "battery_saving_sek", {"stored_delta_kwh": "stored_delta_kwh"}
+    ),
+)
+
+
 # Keys whose unit depends on results.currency
-_CURRENCY_KEYS = frozenset({"batterivarde_ar", "facit_i_ar"})
+_CURRENCY_KEYS = frozenset({"batterivarde_ar", "facit_i_ar", "battery_saving_month"})
 # Same, but per kWh ("SEK/kWh")
 _CURRENCY_PER_KWH_KEYS = frozenset(d.key for d in MONTHLY_COST_DESCRIPTIONS)
 
@@ -1027,6 +1044,38 @@ class WoltaSensor(CoordinatorEntity[WoltaCoordinator], SensorEntity):
         if self.entity_description.available_fn(data):
             self._last_attrs = attrs
         return attrs
+
+
+class WoltaMonthlySavingSensor(WoltaSensor):
+    """battery_saving_sek for the running month; a total with last_reset at the month start.
+
+    last_reset is read from the same data as the value, so a month rollover changes both in
+    one update. While the block is missing (a server computation) the last known last_reset
+    is kept, like the value is."""
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self._last_reset: datetime | None = None
+
+    @property
+    def last_reset(self) -> datetime | None:
+        data = self.coordinator.data
+        if data is not None:
+            block = data.results.get("monthly_cost")
+            current = _monthly(data.results)
+            month = (current or {}).get("month")
+            if isinstance(block, dict) and isinstance(month, str):
+                try:
+                    year, mon = (int(part) for part in month.split("-"))
+                    tz_name = block.get("tz")
+                    try:
+                        tz = ZoneInfo(tz_name) if tz_name else dt_util.get_default_time_zone()
+                    except (ZoneInfoNotFoundError, ValueError):
+                        tz = dt_util.get_default_time_zone()
+                    self._last_reset = datetime(year, mon, 1, tzinfo=tz)
+                except (ValueError, TypeError):
+                    pass
+        return self._last_reset
 
 
 class WoltaSpotPriceSensor(CoordinatorEntity[WoltaPriceCoordinator], SensorEntity):
@@ -1364,6 +1413,13 @@ async def async_setup_entry(
     async_add_entities(
         WoltaSensor(coordinator=coordinator, entry=entry, description=desc)
         for desc in MONTHLY_COST_DESCRIPTIONS
+    )
+    async_add_entities(
+        [
+            WoltaMonthlySavingSensor(
+                coordinator=coordinator, entry=entry, description=MONTHLY_SAVING_DESCRIPTION
+            )
+        ]
     )
     # Diagnostic battery values: only when the server runs rule 3. What was built is noted
     # on the coordinator, which asks for a reload when the server later switches (§4.7).

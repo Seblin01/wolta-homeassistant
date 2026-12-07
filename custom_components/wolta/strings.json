@@ -804,6 +804,9 @@
       "avg_price_bought_month": {
         "name": "Average price of purchased electricity, month"
       },
+      "battery_saving_month": {
+        "name": "Battery saving, month"
+      },
       "datastatus": {
         "name": "Data status"
       },
