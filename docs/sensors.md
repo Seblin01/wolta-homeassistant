@@ -87,6 +87,31 @@ solar-plus-storage analyses, Solcellskollen's Swedish calculations) and investme
 appraisal (incremental cash-flow principle). If you want the big number, it is still
 there: `sensor.wolta_plant_savings_per_year`, correctly labelled.
 
+## Monthly cost (v0.59.0+)
+
+Four sensors show what electricity costs per kWh this month and what the battery has saved. They read the monthly figures Wolta's server computes for the plant, so they are `unavailable` until the server has that block for your plant. Entity IDs below are the defaults on an English-language instance.
+
+| Entity | Unit | Description |
+|--------|------|-------------|
+| `sensor.wolta_electricity_cost_per_consumed_kwh_month` | SEK/kWh or EUR/kWh | What each kWh the household consumed cost this month, with the battery: net cost of purchases minus sales, divided by consumed kWh. Self-used solar counts as free. Extra attributes: `consumed_kwh`, `cost`, `cost_without_battery`. |
+| `sensor.wolta_electricity_cost_per_consumed_kwh_without_battery_month` | SEK/kWh or EUR/kWh | The same figure for the same plant without the battery. |
+| `sensor.wolta_average_price_of_purchased_electricity_month` | SEK/kWh or EUR/kWh | What each purchased kWh cost this month. Extra attributes: `without_battery` (the same figure without the battery), `spot_part` (the spot price part of it) and `bought_kwh`. |
+| `sensor.wolta_battery_saving_month` | SEK / EUR | The battery's saving so far this month: cost without the battery minus cost with it. A total that restarts at the start of the month (it reports `last_reset`), so long-term statistics sum it per month. Extra attribute: `stored_delta_kwh`. |
+
+Attributes on all four:
+
+- `month`: the month the value covers, as `YYYY-MM`.
+- `source`: `analysis` when the month is from Wolta's analysis of a completed month, `preliminary` when it is computed directly from the stored flows.
+- `through`, `days_covered`, `days_in_month`: the last date the data reaches and how many of the month's days that covers.
+- `preliminary`: true while the month is not complete. A whole month computed from the stored flows can be complete.
+- `previous_month`, `previous_month_value`: the previous month and this sensor's value for it.
+
+**Two ways to measure.** The cost per consumed kWh shows what the battery is worth: it is net of sales, so it can be compared with the figure without the battery. The average price of purchased electricity is for checking against the invoice. It can fall even when the battery cost money: purchases can be cheaper per kWh while more kWh are bought, because of the battery's losses. Read the saving sensor, not the purchase price, to see whether the battery paid.
+
+**Why the figures are lower than the invoice.** Fixed fees (subscription, grid fee) are not included, and self-used solar counts as free. The figures are therefore lower than the invoice total divided by kWh.
+
+**Update and limits.** The sensors update when the integration polls results (every 6 hours, more often while a server computation runs), so the running month is preliminary and a few hours behind. Energy left in the battery at the month boundary is not adjusted. `stored_delta_kwh` on the saving sensor shows how much it is, and it is only given for months from the analysis.
+
 ## Spot price sensors
 
 Two extra sensors show the day-ahead spot price (a third one, [*Purchase price*](#purchase-price-sensor), shows what you actually pay, including VAT, and [*Sale price*](#sale-price-and-forecast-price-sensors) what you are paid for sold electricity). They exist for the **Swedish price zones SE1–SE4 only**, because the prices are converted to SEK with Swedish VAT; for any other zone they are not created and the integration makes no price requests. They are information only: they have no connection to the optimisation grade, the economics or the data the integration uploads, and a problem with the price endpoint only makes the spot price sensors (and the purchase and sale price sensors, which share their poll) unavailable. The forecast never feeds the grade or any of the economy figures.
