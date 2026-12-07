@@ -9,6 +9,7 @@ import pytest
 
 from custom_components.wolta.coordinator import WoltaCoordinator, WoltaData
 from custom_components.wolta.sensor import (
+    MONTHLY_COST_DESCRIPTIONS,
     SENSOR_DESCRIPTIONS,
     WoltaSensor,
     _measured_battery_value,
@@ -1968,3 +1969,136 @@ async def test_rule_switch_reloads_and_builds_the_new_sensors(
     assert state.attributes["basis"] == "own"
     assert state.state == "81.0"
     assert state.attributes["own_quantities"] == ["capacity", "eff"]
+
+
+# ---------------------------------------------------------------------------
+# Monthly cost sensors (results.monthly_cost)
+# ---------------------------------------------------------------------------
+
+MONTHLY = {
+    "unavailable_reason": None,
+    "tz": "Europe/Stockholm",
+    "current": {
+        "month": "2026-12", "source": "preliminary", "complete": False,
+        "days_covered": 6, "days_in_month": 31, "through": "2026-12-06",
+        "load_kwh": 412.3, "import_kwh": 455.0, "cost_sek": 612.40,
+        "cost_no_battery_sek": 701.15, "battery_saving_sek": 88.75,
+        "avg_consumed": 1.485, "avg_consumed_no_battery": 1.701,
+        "avg_bought": 1.352, "avg_bought_no_battery": 1.645,
+        "avg_spot_bought": 0.512, "stored_delta_kwh": None,
+    },
+    "previous": {
+        "month": "2026-11", "source": "analysis", "complete": True,
+        "avg_consumed": 1.21, "avg_consumed_no_battery": 1.44,
+        "avg_bought": 1.30, "battery_saving_sek": 310.0,
+    },
+}
+
+_MISSING = object()
+_MONTHLY_KEYS = (
+    "avg_cost_consumed_month",
+    "avg_cost_consumed_month_no_battery",
+    "avg_price_bought_month",
+)
+
+
+def _monthly_results(block=_MISSING, currency: str = "SEK") -> dict:
+    import copy
+
+    results = {**copy.deepcopy(RESULTS_FULL), "currency": currency}
+    if block is not _MISSING:
+        results["monthly_cost"] = copy.deepcopy(block)
+    return results
+
+
+def _monthly_sensor(key: str, results: dict) -> WoltaSensor:
+    coord = _make_coordinator(results)
+    entry = _make_entry()
+    entry.runtime_data = coord
+    description = next(d for d in MONTHLY_COST_DESCRIPTIONS if d.key == key)
+    return WoltaSensor(coordinator=coord, entry=entry, description=description)
+
+
+def test_monthly_avg_sensors_values_units_classes():
+    results = _monthly_results(MONTHLY)
+    expected = dict(zip(_MONTHLY_KEYS, (1.485, 1.701, 1.352)))
+    for key, value in expected.items():
+        s = _monthly_sensor(key, results)
+        assert s.available is True
+        assert s.native_value == value
+        assert s.native_unit_of_measurement == "SEK/kWh"
+        assert s.entity_description.device_class is None
+        assert s.entity_description.state_class is None
+        assert s.entity_description.suggested_display_precision == 2
+
+
+def test_monthly_avg_attributes():
+    results = _monthly_results(MONTHLY)
+    attrs = _monthly_sensor("avg_cost_consumed_month", results).extra_state_attributes
+    assert attrs["month"] == "2026-12"
+    assert attrs["source"] == "preliminary"
+    assert attrs["through"] == "2026-12-06"
+    assert attrs["days_covered"] == 6
+    assert attrs["days_in_month"] == 31
+    assert attrs["preliminary"] is True
+    assert attrs["previous_month"] == "2026-11"
+    assert attrs["previous_month_value"] == 1.21
+    assert attrs["consumed_kwh"] == 412.3
+    assert attrs["cost"] == 612.40
+    assert attrs["cost_without_battery"] == 701.15
+    bought = _monthly_sensor("avg_price_bought_month", results).extra_state_attributes
+    assert bought["previous_month_value"] == 1.30
+    assert bought["without_battery"] == 1.645
+    assert bought["spot_part"] == 0.512
+    assert bought["bought_kwh"] == 455.0
+
+
+def test_monthly_preliminary_follows_complete_only():
+    block = {**MONTHLY, "current": {**MONTHLY["current"], "complete": True}}
+    attrs = _monthly_sensor(
+        "avg_cost_consumed_month", _monthly_results(block)
+    ).extra_state_attributes
+    assert attrs["source"] == "preliminary"
+    assert attrs["preliminary"] is False
+
+
+def test_monthly_unit_follows_currency():
+    results = _monthly_results(MONTHLY, currency="EUR")
+    for key in _MONTHLY_KEYS:
+        assert _monthly_sensor(key, results).native_unit_of_measurement == "EUR/kWh"
+
+
+def test_monthly_usable_despite_input_error_reason():
+    block = {**MONTHLY, "unavailable_reason": "input_error"}
+    s = _monthly_sensor("avg_price_bought_month", _monthly_results(block))
+    assert s.available is True
+    assert s.native_value == 1.352
+
+
+@pytest.mark.parametrize(
+    "block",
+    [
+        None,
+        _MISSING,
+        {"unavailable_reason": "x", "tz": "Europe/Stockholm", "current": None, "previous": None},
+    ],
+)
+def test_monthly_sensors_unavailable_without_block(block, caplog):
+    results = _monthly_results(block)
+    for key in _MONTHLY_KEYS:
+        s = _monthly_sensor(key, results)
+        assert s.available is False
+        assert s.native_value is None
+        assert s.extra_state_attributes is not None
+    assert not [r for r in caplog.records if r.levelno >= 30]
+
+
+def test_single_null_value_only_affects_its_sensor():
+    block = {**MONTHLY, "current": {**MONTHLY["current"], "avg_bought": None}}
+    results = _monthly_results(block)
+    assert _monthly_sensor("avg_price_bought_month", results).available is False
+    for key, value in (("avg_cost_consumed_month", 1.485),
+                       ("avg_cost_consumed_month_no_battery", 1.701)):
+        s = _monthly_sensor(key, results)
+        assert s.available is True
+        assert s.native_value == value
