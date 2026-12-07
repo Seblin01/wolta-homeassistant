@@ -2164,6 +2164,23 @@ def test_saving_month_rollover_changes_value_and_last_reset_together():
     assert s.last_reset == datetime(2027, 1, 1, 0, 0, tzinfo=ZoneInfo("Europe/Stockholm"))
 
 
+def test_saving_sensor_switches_value_and_last_reset_in_the_same_update():
+    from zoneinfo import ZoneInfo
+
+    s = _saving_sensor(_monthly_results(MONTHLY))
+    s._refresh_last_reset()
+    assert s.native_value == 88.75
+    written = []
+    s.async_write_ha_state = lambda: written.append((s.native_value, s.last_reset))
+    new_block = {
+        **MONTHLY,
+        "current": {**MONTHLY["current"], "month": "2027-01", "battery_saving_sek": 4.0},
+    }
+    s.coordinator.data = _make_coordinator(_monthly_results(new_block)).data
+    s._handle_coordinator_update()
+    assert written == [(4.0, datetime(2027, 1, 1, 0, 0, tzinfo=ZoneInfo("Europe/Stockholm")))]
+
+
 def test_saving_keeps_last_reset_while_pending():
     s = _saving_sensor(_monthly_results(MONTHLY))
     assert s.native_value == 88.75
