@@ -14,6 +14,7 @@
 - The figures are estimates, not a billing basis. The battery is metered on the DC side, so inverter losses end up in the house load and narrow the gap between the figure with and without the battery. `avg_cost_consumed_month` can be negative, and each average is unavailable below 1 kWh.
 - Long-term statistics for the saving sensor will not exactly match the month's final saving, because polling every 6 hours misses the end of the month and later analysis corrections never reach the statistics. For a closed month, `previous_month_value` is the better figure.
 - The sensors update when the integration polls results: every 6 hours, more often while a server computation runs.
+- The setup form now prefills the battery sensors when Home Assistant's Energy dashboard measures the battery per direction (Home Assistant 2026.12): charged = from grid + from solar, discharged = to home + to grid.
 
 ## What you need to do
 
