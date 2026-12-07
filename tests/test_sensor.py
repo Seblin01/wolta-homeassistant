@@ -2102,3 +2102,79 @@ def test_single_null_value_only_affects_its_sensor():
         s = _monthly_sensor(key, results)
         assert s.available is True
         assert s.native_value == value
+
+
+# ---------------------------------------------------------------------------
+# Monthly battery saving sensor
+# ---------------------------------------------------------------------------
+
+
+def _saving_sensor(results: dict):
+    from custom_components.wolta.sensor import (
+        MONTHLY_SAVING_DESCRIPTION,
+        WoltaMonthlySavingSensor,
+    )
+
+    coord = _make_coordinator(results)
+    entry = _make_entry()
+    entry.runtime_data = coord
+    return WoltaMonthlySavingSensor(
+        coordinator=coord, entry=entry, description=MONTHLY_SAVING_DESCRIPTION
+    )
+
+
+def test_saving_sensor_value_and_classes():
+    from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
+
+    s = _saving_sensor(_monthly_results(MONTHLY))
+    assert s.available is True
+    assert s.native_value == 88.75
+    assert s.native_unit_of_measurement == "SEK"
+    assert s.entity_description.device_class == SensorDeviceClass.MONETARY
+    assert s.entity_description.state_class == SensorStateClass.TOTAL
+    assert s.entity_description.suggested_display_precision == 0
+    attrs = s.extra_state_attributes
+    assert attrs["month"] == "2026-12"
+    assert attrs["previous_month_value"] == 310.0
+    assert attrs["preliminary"] is True
+    assert "stored_delta_kwh" in attrs
+
+
+def test_saving_last_reset_is_local_month_start():
+    from zoneinfo import ZoneInfo
+
+    s = _saving_sensor(_monthly_results(MONTHLY))
+    assert s.last_reset == datetime(2026, 12, 1, 0, 0, tzinfo=ZoneInfo("Europe/Stockholm"))
+
+
+def test_saving_month_rollover_changes_value_and_last_reset_together():
+    from zoneinfo import ZoneInfo
+
+    s = _saving_sensor(_monthly_results(MONTHLY))
+    assert s.native_value == 88.75
+    new_block = {
+        **MONTHLY,
+        "current": {**MONTHLY["current"], "month": "2027-01", "battery_saving_sek": 4.0},
+    }
+    s.coordinator.data = _make_coordinator(_monthly_results(new_block)).data
+    assert s.native_value == 4.0
+    assert s.last_reset == datetime(2027, 1, 1, 0, 0, tzinfo=ZoneInfo("Europe/Stockholm"))
+
+
+def test_saving_keeps_last_reset_while_pending():
+    s = _saving_sensor(_monthly_results(MONTHLY))
+    assert s.native_value == 88.75
+    first = s.last_reset
+    assert first is not None
+    pending = _monthly_results()
+    pending.pop("monthly_cost", None)
+    pending["status"] = "pending"
+    s.coordinator.data = _make_coordinator(pending).data
+    assert s.available is True
+    assert s.native_value == 88.75
+    assert s.last_reset == first
+
+
+def test_saving_unit_follows_currency():
+    s = _saving_sensor(_monthly_results(MONTHLY, currency="EUR"))
+    assert s.native_unit_of_measurement == "EUR"
