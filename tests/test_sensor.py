@@ -2144,6 +2144,7 @@ def test_saving_last_reset_is_local_month_start():
     from zoneinfo import ZoneInfo
 
     s = _saving_sensor(_monthly_results(MONTHLY))
+    s._refresh_last_reset()
     assert s.last_reset == datetime(2026, 12, 1, 0, 0, tzinfo=ZoneInfo("Europe/Stockholm"))
 
 
@@ -2152,24 +2153,28 @@ def test_saving_month_rollover_changes_value_and_last_reset_together():
 
     s = _saving_sensor(_monthly_results(MONTHLY))
     assert s.native_value == 88.75
+    s._refresh_last_reset()
     new_block = {
         **MONTHLY,
         "current": {**MONTHLY["current"], "month": "2027-01", "battery_saving_sek": 4.0},
     }
     s.coordinator.data = _make_coordinator(_monthly_results(new_block)).data
     assert s.native_value == 4.0
+    s._refresh_last_reset()
     assert s.last_reset == datetime(2027, 1, 1, 0, 0, tzinfo=ZoneInfo("Europe/Stockholm"))
 
 
 def test_saving_keeps_last_reset_while_pending():
     s = _saving_sensor(_monthly_results(MONTHLY))
     assert s.native_value == 88.75
+    s._refresh_last_reset()
     first = s.last_reset
     assert first is not None
     pending = _monthly_results()
     pending.pop("monthly_cost", None)
     pending["status"] = "pending"
     s.coordinator.data = _make_coordinator(pending).data
+    s._refresh_last_reset()
     assert s.available is True
     assert s.native_value == 88.75
     assert s.last_reset == first
@@ -2178,3 +2183,15 @@ def test_saving_keeps_last_reset_while_pending():
 def test_saving_unit_follows_currency():
     s = _saving_sensor(_monthly_results(MONTHLY, currency="EUR"))
     assert s.native_unit_of_measurement == "EUR"
+
+
+@pytest.mark.parametrize("tz", [None, "Not/AZone", ""])
+def test_saving_last_reset_falls_back_to_default_zone(tz, caplog):
+    from homeassistant.util import dt as dt_util
+
+    block = {**MONTHLY, "tz": tz}
+    s = _saving_sensor(_monthly_results(block))
+    with caplog.at_level("WARNING"):
+        s._refresh_last_reset()
+    assert s.last_reset == datetime(2026, 12, 1, tzinfo=dt_util.get_default_time_zone())
+    assert not [r for r in caplog.records if r.levelno >= 30]

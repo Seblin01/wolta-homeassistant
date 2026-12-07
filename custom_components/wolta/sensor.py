@@ -6,7 +6,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -1059,23 +1058,43 @@ class WoltaMonthlySavingSensor(WoltaSensor):
 
     @property
     def last_reset(self) -> datetime | None:
-        data = self.coordinator.data
-        if data is not None:
-            block = data.results.get("monthly_cost")
-            current = _monthly(data.results)
-            month = (current or {}).get("month")
-            if isinstance(block, dict) and isinstance(month, str):
-                try:
-                    year, mon = (int(part) for part in month.split("-"))
-                    tz_name = block.get("tz")
-                    try:
-                        tz = ZoneInfo(tz_name) if tz_name else dt_util.get_default_time_zone()
-                    except (ZoneInfoNotFoundError, ValueError):
-                        tz = dt_util.get_default_time_zone()
-                    self._last_reset = datetime(year, mon, 1, tzinfo=tz)
-                except (ValueError, TypeError):
-                    pass
         return self._last_reset
+
+    def _refresh_last_reset(self) -> None:
+        """Recompute last_reset from the current data; keep the old one when the block or
+        month is missing. Zone lookup is HA's cached helper (no disk read once preloaded)."""
+        data = self.coordinator.data
+        if data is None:
+            return
+        block = data.results.get("monthly_cost")
+        month = (_monthly(data.results) or {}).get("month")
+        if not isinstance(block, dict) or not isinstance(month, str):
+            return
+        try:
+            year, mon = (int(part) for part in month.split("-"))
+            tz_name = block.get("tz")
+            tz = (
+                dt_util.get_time_zone(tz_name) if isinstance(tz_name, str) and tz_name else None
+            ) or dt_util.get_default_time_zone()
+            self._last_reset = datetime(year, mon, 1, tzinfo=tz)
+        except (ValueError, TypeError):
+            pass
+
+    async def async_added_to_hass(self) -> None:
+        # Load the zone off the event loop once, so the sync lookups below hit the cache.
+        data = self.coordinator.data
+        block = data.results.get("monthly_cost") if data is not None else None
+        tz_name = block.get("tz") if isinstance(block, dict) else None
+        if isinstance(tz_name, str) and tz_name:
+            await dt_util.async_get_time_zone(tz_name)
+        self._refresh_last_reset()
+        await super().async_added_to_hass()
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        # Before the base class writes state, so value and last_reset switch together.
+        self._refresh_last_reset()
+        super()._handle_coordinator_update()
 
 
 class WoltaSpotPriceSensor(CoordinatorEntity[WoltaPriceCoordinator], SensorEntity):
