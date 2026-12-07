@@ -795,6 +795,15 @@
       "facit_i_ar": {
         "name": "Facit i år"
       },
+      "avg_cost_consumed_month": {
+        "name": "Elkostnad per förbrukad kWh, månad"
+      },
+      "avg_cost_consumed_month_no_battery": {
+        "name": "Elkostnad per förbrukad kWh utan batteri, månad"
+      },
+      "avg_price_bought_month": {
+        "name": "Snittpris köpt el, månad"
+      },
       "datastatus": {
         "name": "Datastatus"
       },

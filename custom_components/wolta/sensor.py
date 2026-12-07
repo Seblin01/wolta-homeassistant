@@ -816,8 +816,117 @@ BATTERY_PARAM_DESCRIPTIONS: tuple[WoltaSensorEntityDescription, ...] = (
 )
 
 
+# ---------------------------------------------------------------------------
+# Monthly cost sensors (results.monthly_cost)
+# ---------------------------------------------------------------------------
+# Server block: {unavailable_reason, tz, current, previous}. The sensors read only
+# current/previous and their fields, so a month that is a dict is usable even when the
+# server sets unavailable_reason (e.g. "input_error") for the other one. A missing block,
+# month or field is unavailable without any logging.
+
+
+def _monthly(results: dict, which: str = "current") -> dict | None:
+    """monthly_cost[which], or None when the block or the month is missing."""
+    block = results.get("monthly_cost")
+    if not isinstance(block, dict):
+        return None
+    month = block.get(which)
+    return month if isinstance(month, dict) else None
+
+
+def _monthly_attrs(results: dict, field: str) -> dict[str, Any]:
+    """Attributes shared by the monthly sensors: which month the value covers, how far the
+    data reaches, whether it is preliminary (month not complete) and the previous month's
+    value of `field`."""
+    current = _monthly(results) or {}
+    previous = _monthly(results, "previous") or {}
+    return {
+        "month": current.get("month"),
+        "source": current.get("source"),
+        "through": current.get("through"),
+        "days_covered": current.get("days_covered"),
+        "days_in_month": current.get("days_in_month"),
+        "preliminary": not current.get("complete"),
+        "previous_month": previous.get("month"),
+        "previous_month_value": previous.get(field),
+    }
+
+
+def _monthly_value(field: str) -> Callable[[WoltaData], Any]:
+    def value(data: WoltaData) -> Any:
+        return (_monthly(data.results) or {}).get(field)
+
+    return value
+
+
+def _monthly_available(field: str) -> Callable[[WoltaData], bool]:
+    def available(data: WoltaData) -> bool:
+        return (_monthly(data.results) or {}).get(field) is not None
+
+    return available
+
+
+def _monthly_attr_fn(
+    field: str, extra: dict[str, str]
+) -> Callable[[WoltaData], dict[str, Any]]:
+    """Common attributes plus `extra` (attribute name -> field in the current month)."""
+
+    def attrs(data: WoltaData) -> dict[str, Any]:
+        current = _monthly(data.results) or {}
+        return {
+            **_monthly_attrs(data.results, field),
+            **{name: current.get(src) for name, src in extra.items()},
+        }
+
+    return attrs
+
+
+MONTHLY_COST_DESCRIPTIONS: tuple[WoltaSensorEntityDescription, ...] = (
+    WoltaSensorEntityDescription(
+        key="avg_cost_consumed_month",
+        translation_key="avg_cost_consumed_month",
+        suggested_display_precision=2,
+        value_fn=_monthly_value("avg_consumed"),
+        available_fn=_monthly_available("avg_consumed"),
+        attr_fn=_monthly_attr_fn(
+            "avg_consumed",
+            {
+                "consumed_kwh": "load_kwh",
+                "cost": "cost_sek",
+                "cost_without_battery": "cost_no_battery_sek",
+            },
+        ),
+    ),
+    WoltaSensorEntityDescription(
+        key="avg_cost_consumed_month_no_battery",
+        translation_key="avg_cost_consumed_month_no_battery",
+        suggested_display_precision=2,
+        value_fn=_monthly_value("avg_consumed_no_battery"),
+        available_fn=_monthly_available("avg_consumed_no_battery"),
+        attr_fn=_monthly_attr_fn("avg_consumed_no_battery", {}),
+    ),
+    WoltaSensorEntityDescription(
+        key="avg_price_bought_month",
+        translation_key="avg_price_bought_month",
+        suggested_display_precision=2,
+        value_fn=_monthly_value("avg_bought"),
+        available_fn=_monthly_available("avg_bought"),
+        attr_fn=_monthly_attr_fn(
+            "avg_bought",
+            {
+                "without_battery": "avg_bought_no_battery",
+                "spot_part": "avg_spot_bought",
+                "bought_kwh": "import_kwh",
+            },
+        ),
+    ),
+)
+
+
 # Keys whose unit depends on results.currency
 _CURRENCY_KEYS = frozenset({"batterivarde_ar", "facit_i_ar"})
+# Same, but per kWh ("SEK/kWh")
+_CURRENCY_PER_KWH_KEYS = frozenset(d.key for d in MONTHLY_COST_DESCRIPTIONS)
 
 
 # ---------------------------------------------------------------------------
@@ -896,6 +1005,10 @@ class WoltaSensor(CoordinatorEntity[WoltaCoordinator], SensorEntity):
             if self.coordinator.data is None:
                 return None
             return _currency(self.coordinator.data.results)
+        if self.entity_description.key in _CURRENCY_PER_KWH_KEYS:
+            if self.coordinator.data is None:
+                return None
+            return f"{_currency(self.coordinator.data.results)}/kWh"
         return self.entity_description.native_unit_of_measurement
 
     @property
@@ -1246,6 +1359,11 @@ async def async_setup_entry(
     async_add_entities(
         WoltaSensor(coordinator=coordinator, entry=entry, description=desc)
         for desc in SENSOR_DESCRIPTIONS
+    )
+    # Monthly cost averages: for every plant (also without a battery).
+    async_add_entities(
+        WoltaSensor(coordinator=coordinator, entry=entry, description=desc)
+        for desc in MONTHLY_COST_DESCRIPTIONS
     )
     # Diagnostic battery values: only when the server runs rule 3. What was built is noted
     # on the coordinator, which asks for a reload when the server later switches (§4.7).
