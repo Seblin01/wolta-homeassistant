@@ -46,6 +46,19 @@ views:
                 entity: sensor.wolta_actual_savings_this_year
                 name: "Savings this year"
 
+          # ── This month (v0.59.0+) ───────────────────────────────────────
+          - type: entities
+            title: This month
+            entities:
+              - entity: sensor.wolta_battery_saving_month
+                name: Battery saving
+              - entity: sensor.wolta_electricity_cost_per_consumed_kwh_month
+                name: Cost per consumed kWh
+              - entity: sensor.wolta_electricity_cost_per_consumed_kwh_without_battery_month
+                name: Without battery
+              - entity: sensor.wolta_average_price_of_purchased_electricity_month
+                name: Average price, purchased
+
           # ── IRR and payback time ─────────────────────────────────────────
           - type: horizontal-stack
             cards:

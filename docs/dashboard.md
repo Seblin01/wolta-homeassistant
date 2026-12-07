@@ -28,6 +28,10 @@ Entity names follow your Home Assistant language (English and Swedish translatio
 | `sensor.wolta_sale_price` | `sensor.wolta_forsaljningspris` |
 | `sensor.wolta_purchase_price_with_forecast` | `sensor.wolta_inkopspris_med_prognos` |
 | `sensor.wolta_sale_price_with_forecast` | `sensor.wolta_forsaljningspris_med_prognos` |
+| `sensor.wolta_battery_saving_month` | `sensor.wolta_batteriets_besparing_manad` |
+| `sensor.wolta_electricity_cost_per_consumed_kwh_month` | `sensor.wolta_elkostnad_per_forbrukad_kwh_manad` |
+| `sensor.wolta_electricity_cost_per_consumed_kwh_without_battery_month` | `sensor.wolta_elkostnad_per_forbrukad_kwh_utan_batteri_manad` |
+| `sensor.wolta_average_price_of_purchased_electricity_month` | `sensor.wolta_snittpris_kopt_el_manad` |
 | `sensor.wolta_status` | `sensor.wolta_status` |
 | `button.wolta_recompute` | `button.wolta_rakna_om` |
 
