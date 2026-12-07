@@ -836,8 +836,10 @@ def _monthly(results: dict, which: str = "current") -> dict | None:
 
 def _monthly_attrs(results: dict, field: str) -> dict[str, Any]:
     """Attributes shared by the monthly sensors: which month the value covers, how far the
-    data reaches, whether it is preliminary (month not complete) and the previous month's
-    value of `field`."""
+    data reaches, whether it is preliminary (month not complete), and the previous month's
+    value of `field` with its source and completeness. `source`/`preliminary` describe the
+    running month (always computed from flows, so in practice preliminary); the
+    previous_month_* ones tell whether the closed month's figure is final."""
     current = _monthly(results) or {}
     previous = _monthly(results, "previous") or {}
     return {
@@ -849,6 +851,8 @@ def _monthly_attrs(results: dict, field: str) -> dict[str, Any]:
         "preliminary": not current.get("complete"),
         "previous_month": previous.get("month"),
         "previous_month_value": previous.get(field),
+        "previous_month_source": previous.get("source"),
+        "previous_month_complete": previous.get("complete"),
     }
 
 
@@ -867,15 +871,20 @@ def _monthly_available(field: str) -> Callable[[WoltaData], bool]:
 
 
 def _monthly_attr_fn(
-    field: str, extra: dict[str, str]
+    field: str,
+    extra: dict[str, str],
+    previous_extra: dict[str, str] | None = None,
 ) -> Callable[[WoltaData], dict[str, Any]]:
-    """Common attributes plus `extra` (attribute name -> field in the current month)."""
+    """Common attributes plus `extra` (attribute name -> field in the current month) and
+    `previous_extra` (attribute name -> field in the previous month)."""
 
     def attrs(data: WoltaData) -> dict[str, Any]:
         current = _monthly(data.results) or {}
+        previous = _monthly(data.results, "previous") or {}
         return {
             **_monthly_attrs(data.results, field),
             **{name: current.get(src) for name, src in extra.items()},
+            **{name: previous.get(src) for name, src in (previous_extra or {}).items()},
         }
 
     return attrs
@@ -934,7 +943,9 @@ MONTHLY_SAVING_DESCRIPTION = WoltaSensorEntityDescription(
     value_fn=_monthly_value("battery_saving_sek"),
     available_fn=_monthly_available("battery_saving_sek"),
     attr_fn=_monthly_attr_fn(
-        "battery_saving_sek", {"stored_delta_kwh": "stored_delta_kwh"}
+        "battery_saving_sek",
+        {},
+        {"previous_month_stored_delta_kwh": "stored_delta_kwh"},
     ),
 )
 
@@ -1073,9 +1084,13 @@ class WoltaMonthlySavingSensor(WoltaSensor):
         try:
             year, mon = (int(part) for part in month.split("-"))
             tz_name = block.get("tz")
-            tz = (
-                dt_util.get_time_zone(tz_name) if isinstance(tz_name, str) and tz_name else None
-            ) or dt_util.get_default_time_zone()
+            tz = None
+            if isinstance(tz_name, str) and tz_name:
+                try:
+                    tz = dt_util.get_time_zone(tz_name)
+                except (ValueError, TypeError):
+                    tz = None  # odd name (absolute path, "..", NUL): use the default zone
+            tz = tz or dt_util.get_default_time_zone()
             self._last_reset = datetime(year, mon, 1, tzinfo=tz)
         except (ValueError, TypeError):
             pass
@@ -1086,7 +1101,10 @@ class WoltaMonthlySavingSensor(WoltaSensor):
         block = data.results.get("monthly_cost") if data is not None else None
         tz_name = block.get("tz") if isinstance(block, dict) else None
         if isinstance(tz_name, str) and tz_name:
-            await dt_util.async_get_time_zone(tz_name)
+            try:
+                await dt_util.async_get_time_zone(tz_name)
+            except (ValueError, TypeError):
+                pass  # odd name: _refresh_last_reset falls back to the default zone
         self._refresh_last_reset()
         await super().async_added_to_hass()
 

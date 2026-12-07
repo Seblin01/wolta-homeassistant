@@ -1991,6 +1991,7 @@ MONTHLY = {
         "month": "2026-11", "source": "analysis", "complete": True,
         "avg_consumed": 1.21, "avg_consumed_no_battery": 1.44,
         "avg_bought": 1.30, "battery_saving_sek": 310.0,
+        "stored_delta_kwh": 3.4,
     },
 }
 
@@ -2043,6 +2044,8 @@ def test_monthly_avg_attributes():
     assert attrs["preliminary"] is True
     assert attrs["previous_month"] == "2026-11"
     assert attrs["previous_month_value"] == 1.21
+    assert attrs["previous_month_source"] == "analysis"
+    assert attrs["previous_month_complete"] is True
     assert attrs["consumed_kwh"] == 412.3
     assert attrs["cost"] == 612.40
     assert attrs["cost_without_battery"] == 701.15
@@ -2137,7 +2140,10 @@ def test_saving_sensor_value_and_classes():
     assert attrs["month"] == "2026-12"
     assert attrs["previous_month_value"] == 310.0
     assert attrs["preliminary"] is True
-    assert "stored_delta_kwh" in attrs
+    assert "stored_delta_kwh" not in attrs
+    assert attrs["previous_month_stored_delta_kwh"] == 3.4
+    assert attrs["previous_month_source"] == "analysis"
+    assert attrs["previous_month_complete"] is True
 
 
 def test_saving_last_reset_is_local_month_start():
@@ -2212,3 +2218,31 @@ def test_saving_last_reset_falls_back_to_default_zone(tz, caplog):
         s._refresh_last_reset()
     assert s.last_reset == datetime(2026, 12, 1, tzinfo=dt_util.get_default_time_zone())
     assert not [r for r in caplog.records if r.levelno >= 30]
+
+
+def test_saving_previous_month_from_flows_has_no_stored_delta():
+    block = {
+        **MONTHLY,
+        "previous": {
+            **MONTHLY["previous"], "source": "preliminary", "complete": False,
+            "stored_delta_kwh": None,
+        },
+    }
+    attrs = _saving_sensor(_monthly_results(block)).extra_state_attributes
+    assert attrs["previous_month_source"] == "preliminary"
+    assert attrs["previous_month_complete"] is False
+    assert attrs["previous_month_stored_delta_kwh"] is None
+
+
+@pytest.mark.parametrize("tz", ["/etc/localtime", "../x", "a\x00b"])
+async def test_saving_added_to_hass_survives_odd_tz(tz):
+    from unittest.mock import AsyncMock, patch
+
+    from homeassistant.util import dt as dt_util
+
+    s = _saving_sensor(_monthly_results({**MONTHLY, "tz": tz}))
+    with patch.object(
+        dt_util, "async_get_time_zone", AsyncMock(side_effect=ValueError("bad"))
+    ), patch.object(WoltaSensor, "async_added_to_hass", AsyncMock()):
+        await s.async_added_to_hass()
+    assert s.last_reset == datetime(2026, 12, 1, tzinfo=dt_util.get_default_time_zone())
