@@ -795,6 +795,18 @@
       "facit_i_ar": {
         "name": "Actual savings this year"
       },
+      "avg_cost_consumed_month": {
+        "name": "Electricity cost per consumed kWh, month"
+      },
+      "avg_cost_consumed_month_no_battery": {
+        "name": "Electricity cost per consumed kWh without battery, month"
+      },
+      "avg_price_bought_month": {
+        "name": "Average price of purchased electricity, month"
+      },
+      "battery_saving_month": {
+        "name": "Battery saving, month"
+      },
       "datastatus": {
         "name": "Data status"
       },

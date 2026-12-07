@@ -87,6 +87,39 @@ solar-plus-storage analyses, Solcellskollen's Swedish calculations) and investme
 appraisal (incremental cash-flow principle). If you want the big number, it is still
 there: `sensor.wolta_plant_savings_per_year`, correctly labelled.
 
+## Monthly cost (v0.59.0+)
+
+Four sensors show what electricity costs per kWh this month and what the battery has saved. They read the monthly figures Wolta's server computes for the plant, so they are `unavailable` until the server has that block for your plant. Entity IDs below are the defaults on an English-language instance.
+
+| Entity | Unit | Description |
+|--------|------|-------------|
+| `sensor.wolta_electricity_cost_per_consumed_kwh_month` | SEK/kWh or EUR/kWh | What each kWh the household consumed cost this month, with the battery: net cost of purchases minus sales, divided by consumed kWh. Self-used solar counts as free. Extra attributes: `consumed_kwh`, `cost`, `cost_without_battery`. |
+| `sensor.wolta_electricity_cost_per_consumed_kwh_without_battery_month` | SEK/kWh or EUR/kWh | The same figure for the same plant without the battery. |
+| `sensor.wolta_average_price_of_purchased_electricity_month` | SEK/kWh or EUR/kWh | What each purchased kWh cost this month. Extra attributes: `without_battery` (the same figure without the battery), `spot_part` (the spot price part of it) and `bought_kwh`. |
+| `sensor.wolta_battery_saving_month` | SEK / EUR | The battery's saving so far this month: cost without the battery minus cost with it. A total that restarts at the start of the month (it reports `last_reset`), so long-term statistics sum it per month. Extra attribute: `previous_month_stored_delta_kwh`. |
+
+Attributes on all four:
+
+- `month`: the month the value covers, as `YYYY-MM`.
+- `source`, `preliminary`: describe the running month. Wolta always computes the running month from the stored flows, so `source` is `preliminary` and `preliminary` is true; the month is never final while it runs.
+- `through`, `days_covered`, `days_in_month`: the last date the data reaches and how many of the month's days that covers.
+- `previous_month`, `previous_month_value`: the previous month and this sensor's value for it.
+- `previous_month_source`, `previous_month_complete`: where the previous month's figure comes from (`analysis` when Wolta's analysis covers the month, otherwise `preliminary`, computed from the stored flows) and whether it is complete. A closed month with `analysis` and `complete: true` is the final figure.
+
+**Two ways to measure.** The cost per consumed kWh shows what the battery is worth: it is net of sales, so it can be compared with the figure without the battery. The average price of purchased electricity is for checking against the invoice. It can fall even when the battery cost money: purchases can be cheaper per kWh while more kWh are bought, because of the battery's losses. Read the saving sensor, not the purchase price, to see whether the battery paid.
+
+**Why the figures are lower than the invoice.** Fixed fees (subscription, grid fee) are not included, and self-used solar counts as free. The figures are therefore lower than the invoice total divided by kWh.
+
+**Update and limits.**
+
+- The sensors update when the integration polls results (every 6 hours, more often while a server computation runs). The running month can change until Wolta has analysed it.
+- The figures are estimates, not a billing basis.
+- The battery is metered on the DC side, so inverter losses end up in the house load. That raises both averages and narrows the gap between the figure with and without the battery.
+- `avg_cost_consumed_month` can be negative, for example in summer with a large export.
+- Each average is unavailable while the month has less than 1 kWh to divide by: on the first day of the month, or when almost nothing is bought. Right after the month changes the sensors can be unavailable until the new month has flows.
+- Energy left in the battery at the month boundary is not adjusted. `previous_month_stored_delta_kwh` on the saving sensor shows how much it was for the previous month, when the figure comes from the analysis; it is empty otherwise.
+- Long-term statistics for the saving sensor will not match the month's final saving exactly: polling every 6 hours misses the end of the month, and later analysis corrections never reach the statistics. For a closed month, `previous_month_value` is the better figure.
+
 ## Spot price sensors
 
 Two extra sensors show the day-ahead spot price (a third one, [*Purchase price*](#purchase-price-sensor), shows what you actually pay, including VAT, and [*Sale price*](#sale-price-and-forecast-price-sensors) what you are paid for sold electricity). They exist for the **Swedish price zones SE1–SE4 only**, because the prices are converted to SEK with Swedish VAT; for any other zone they are not created and the integration makes no price requests. They are information only: they have no connection to the optimisation grade, the economics or the data the integration uploads, and a problem with the price endpoint only makes the spot price sensors (and the purchase and sale price sensors, which share their poll) unavailable. The forecast never feeds the grade or any of the economy figures.
@@ -212,6 +245,8 @@ Three more sensors (v0.54.0+, **disabled by default**, Swedish zones SE1–SE4) 
 ## When sensors are unavailable
 
 Economy sensors (battery value, IRR, payback, actual savings) are only available for Swedish price zones (SE1–SE4). They show `unavailable` for other zones.
+
+The four monthly cost sensors (see [Monthly cost](#monthly-cost-v0590)) have their own rules: each is `unavailable` while its value is missing, which happens when the server has no monthly figures for your plant, on a server older than API 0.136.0, below 1 kWh in the month, and right after the month changes until the new month has flows. One missing value does not affect the others.
 
 Most sensors show `unavailable` until the first recompute run completes, which requires at least 7 days of uploaded data (the preliminary optimisation grade, server v0.43.0+). The economy sensors (battery value, IRR, payback, actual savings) need more: a mature grade (30 days) for IRR/payback/actual savings, and a 180-day window before the battery-value sensor shows a measured figure instead of its modelled fallback. The battery-value sensor also shows the modelled fallback while Wolta reports the charge/discharge direction as reversed (see [Troubleshooting](troubleshooting.md)).
 

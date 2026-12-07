@@ -407,7 +407,9 @@ async def test_view_only_entry_platforms_smoke(hass: HomeAssistant):
 
     sensors = await _run_platform(sensor_mod)
     buttons = await _run_platform(button_mod)
-    assert len(sensors) == len(sensor_mod.SENSOR_DESCRIPTIONS)
+    assert len(sensors) == len(sensor_mod.SENSOR_DESCRIPTIONS) + len(
+        sensor_mod.MONTHLY_COST_DESCRIPTIONS
+    ) + 1  # + the monthly saving sensor
     assert len(buttons) >= 1
 
     # Varje entitets värde/attribut ska gå att läsa utan att kasta.

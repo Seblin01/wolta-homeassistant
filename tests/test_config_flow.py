@@ -456,6 +456,93 @@ async def test_energy_prefill_unified_grid_format(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.asyncio
+async def test_energy_prefill_battery_per_direction(hass: HomeAssistant) -> None:
+    """HA 2026.12 per-direction battery keys prefill charged/discharged."""
+    from custom_components.wolta.config_flow import _energy_dashboard_defaults
+
+    manager = _make_energy_manager(
+        [
+            {
+                "type": "battery",
+                "stat_energy_from_grid": "sensor.b_from_grid",
+                "stat_energy_from_solar": "sensor.b_from_solar",
+                "stat_energy_to_home": "sensor.b_to_home",
+                "stat_energy_to_grid": "sensor.b_to_grid",
+            },
+        ]
+    )
+
+    with patch(
+        "custom_components.wolta.config_flow.async_get_manager",
+        return_value=manager,
+    ):
+        defaults = await _energy_dashboard_defaults(hass)
+
+    assert defaults[CONF_BATT_IN] == ["sensor.b_from_grid", "sensor.b_from_solar"]
+    assert defaults[CONF_BATT_OUT] == ["sensor.b_to_home", "sensor.b_to_grid"]
+
+
+@pytest.mark.asyncio
+async def test_energy_prefill_battery_per_direction_partial(
+    hass: HomeAssistant,
+) -> None:
+    """Missing or None per-direction keys are skipped without error."""
+    from custom_components.wolta.config_flow import _energy_dashboard_defaults
+
+    manager = _make_energy_manager(
+        [
+            {
+                "type": "battery",
+                "stat_energy_from_grid": "sensor.b_from_grid",
+                "stat_energy_from_solar": None,
+                "stat_energy_to_home": "sensor.b_to_home",
+            },
+        ]
+    )
+
+    with patch(
+        "custom_components.wolta.config_flow.async_get_manager",
+        return_value=manager,
+    ):
+        defaults = await _energy_dashboard_defaults(hass)
+
+    assert defaults[CONF_BATT_IN] == ["sensor.b_from_grid"]
+    assert defaults[CONF_BATT_OUT] == ["sensor.b_to_home"]
+
+
+@pytest.mark.asyncio
+async def test_energy_prefill_battery_total_and_per_direction_no_duplicates(
+    hass: HomeAssistant,
+) -> None:
+    """A total source and a per-direction source sharing a sensor list it once."""
+    from custom_components.wolta.config_flow import _energy_dashboard_defaults
+
+    manager = _make_energy_manager(
+        [
+            {
+                "type": "battery",
+                "stat_energy_to": "sensor.x",
+                "stat_energy_from": "sensor.y",
+            },
+            {
+                "type": "battery",
+                "stat_energy_from_grid": "sensor.x",
+                "stat_energy_to_home": "sensor.z",
+            },
+        ]
+    )
+
+    with patch(
+        "custom_components.wolta.config_flow.async_get_manager",
+        return_value=manager,
+    ):
+        defaults = await _energy_dashboard_defaults(hass)
+
+    assert defaults[CONF_BATT_IN] == ["sensor.x"]
+    assert defaults[CONF_BATT_OUT] == ["sensor.y", "sensor.z"]
+
+
+@pytest.mark.asyncio
 async def test_energy_prefill_legacy_flow_format(hass: HomeAssistant) -> None:
     """Legacy grid format (flow_from/flow_to lists) prefills correctly."""
     from custom_components.wolta.config_flow import _energy_dashboard_defaults

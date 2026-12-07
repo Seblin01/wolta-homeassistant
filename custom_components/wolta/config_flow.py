@@ -178,14 +178,28 @@ async def _energy_dashboard_defaults(hass: Any) -> dict:
 
     for src in (prefs or {}).get("energy_sources", []):
         if src["type"] == "battery":
-            # stat_energy_to = charge-from-grid meter (batt_in)
-            # stat_energy_from = discharge-to-home meter (batt_out)
-            v = _sensor(src.get("stat_energy_to"))
-            if v and v not in batt_in:
-                batt_in.append(v)
-            v = _sensor(src.get("stat_energy_from"))
-            if v and v not in batt_out:
-                batt_out.append(v)
+            # Total mode: stat_energy_to = charge meter (batt_in),
+            # stat_energy_from = discharge meter (batt_out).
+            # HA 2026.12 can instead measure per direction: charged =
+            # from_grid + from_solar, discharged = to_home + to_grid. HA does
+            # not allow mixing the modes within one source, but two sources
+            # may use different modes, so read all keys and dedupe.
+            for key in (
+                "stat_energy_to",
+                "stat_energy_from_grid",
+                "stat_energy_from_solar",
+            ):
+                v = _sensor(src.get(key))
+                if v and v not in batt_in:
+                    batt_in.append(v)
+            for key in (
+                "stat_energy_from",
+                "stat_energy_to_home",
+                "stat_energy_to_grid",
+            ):
+                v = _sensor(src.get(key))
+                if v and v not in batt_out:
+                    batt_out.append(v)
         elif src["type"] == "solar":
             v = _sensor(src.get("stat_energy_from"))
             if v and v not in solar:
