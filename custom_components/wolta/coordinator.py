@@ -918,7 +918,7 @@ _CAP_MATURE_DAYS = 60
 _CAP_PLATEAU_DAYS = 10
 _CAP_GAP = 0.15
 # observed_capacity reconstructs the SoC window assuming ~0.95 charge efficiency. A plant whose
-# real round-trip efficiency is well below that (parasitic/standby losses – e.g. Emaldo, issue #1)
+# real round-trip efficiency is well below that (parasitic/standby losses)
 # accumulates too much, so the measured window OVERSHOOTS true usable. Below this round-trip
 # threshold the reconstruction is untrustworthy in the UP direction, so we don't offer to raise
 # capacity to it (inflation reaches ~6 % at 0.80 and climbs fast toward the 15 % gap below that).
