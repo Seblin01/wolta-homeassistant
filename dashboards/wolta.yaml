@@ -14,8 +14,9 @@
 # page (Settings → Devices & Services → Wolta) if anything differs.
 #
 # Sensors show "unavailable"/"unknown" until the first recompute completes
-# (requires ≥30 days of data; IRR/payback/actual savings also require purchase
-# price + date, configurable via the integration's Configure dialog).
+# (requires 7 days of data, which gives a preliminary grade; IRR, payback and
+# actual savings also require 30 days and the purchase price + date,
+# configurable via the integration's Configure dialog).
 
 title: Wolta Battery Analysis
 views:

@@ -14,5 +14,11 @@ jobs:
           python-version: "3.14"
       - name: Install dependencies
         run: pip install -r requirements_test.txt
+      # Home Assistant pins its indirect dependencies in package_constraints.txt, which pip does not
+      # read on its own. Without it, a new major version of such a library breaks every test.
+      - name: Apply Home Assistant's version constraints
+        run: |
+          constraints="$(python -c 'from importlib.util import find_spec; print(find_spec("homeassistant").submodule_search_locations[0])')/package_constraints.txt"
+          pip install -r requirements_test.txt -c "$constraints"
       - name: Run tests
         run: pytest

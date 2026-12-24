@@ -822,8 +822,9 @@ _ISSUE_STATISTICS_MISSING = "statistics_missing"
 # the answer is required, not offered. Fixable: the repair opens the picker or the box.
 _ISSUE_SOC_REQUIRED = "soc_required"
 # The profile has no control system, or "other" without a name (spec 2026-10-20-soc-krav 4.6).
-# The grade can only be compared with plants on the same control system, so the answer is
-# required, not offered. Fixable: the repair opens onboarding's picker.
+# A change of control system, with the earlier system and the date entered on wolta.se, can
+# start the grade's comparison period at the change. The answer is required, not offered.
+# Fixable: the repair opens onboarding's picker.
 _ISSUE_CONTROL_SYSTEM_REQUIRED = "control_system_required"
 # The id of the earlier, ignorable form. HA keeps dismissed_version when an existing id is
 # re-created, so an owner who ignored it would never see the requirement: the new issue has

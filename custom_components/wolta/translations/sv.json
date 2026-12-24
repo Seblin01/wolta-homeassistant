@@ -167,7 +167,7 @@
         "step": {
           "init": {
             "title": "Batteriets laddningsnivå",
-            "description": "Wolta behöver batteriets laddningsnivå (SoC, nivån i %) för att betyget ska kunna jämföras med andra anläggningar. Utan den räknas betyget på de batteriuppgifter du har angett och jämförs inte.\n\nVäljer du en sensor laddas upp till 365 dagars historik upp direkt.\n\nHar batteriet ingen SoC-sensor anger du det. Anläggningar som varken har valt en SoC-sensor eller angett att batteriet saknar en kommer i en kommande version inte längre att kunna ladda upp data.",
+            "description": "Wolta behöver batteriets laddningsnivå (SoC, nivån i %) för att betyget ska kunna jämföras med andra anläggningar. Utan den mäter Wolta batteriets kapacitet och verkningsgrad ur laddad och urladdad energi där det går. Betyget jämförs då inte.\n\nVäljer du en sensor laddas upp till 365 dagars historik upp direkt.\n\nHar batteriet ingen SoC-sensor anger du det. Anläggningar som varken har valt en SoC-sensor eller angett att batteriet saknar en kommer i en kommande version inte längre att kunna ladda upp data.",
             "menu_options": {
               "pick_sensors": "Välj sensor för laddningsnivå",
               "soc_absent": "Mitt batteri har ingen SoC-sensor"
@@ -203,7 +203,7 @@
         "step": {
           "pick": {
             "title": "Batteriets styrsystem",
-            "description": "Betyget kan bara jämföras med anläggningar på samma styrsystem. Välj det som styr ditt batteri. Finns det inte i listan väljer du Annat och anger systemets namn. Du kan ändra valet senare på wolta.se.",
+            "description": "Välj det styrsystem som styr ditt batteri. Finns det inte i listan väljer du Annat och anger systemets namn. Du kan ändra valet senare på wolta.se. Har du bytt styrsystem anger du både det tidigare systemet och datumet för bytet på wolta.se. Betygets jämförelseperiod kan då börja vid bytet.",
             "data": {
               "control_system": "Styrsystem",
               "control_system_name": "Styrsystemets namn (vid Annat)"
@@ -268,7 +268,7 @@
         "step": {
           "init": {
             "title": "Wolta: laddning och urladdning ser omkastade ut",
-            "description": "När din data säger att batteriet laddar, sjunker batteriets laddningsnivå, och tvärtom. Det gäller alla {reversed_days} dygn sedan {first_checked}. Före det har Wolta ingen laddningsnivå och kan inte avgöra riktningen. Har sensorerna ({batt_in}, {batt_out}) varit desamma hela tiden kan du vända riktningen här. Har du bytt sensor eller inställning, rätta i stället det som ändrades under Konfigurera. Ditt betyg ingår inte i jämförelsen med andra anläggningar, och ekonomin räknas med schabloner, tills riktningen stämmer.",
+            "description": "När din data säger att batteriet laddar, sjunker batteriets laddningsnivå, och tvärtom. Det gäller alla {reversed_days} dygn sedan {first_checked}. Före det har Wolta ingen laddningsnivå och kan inte avgöra riktningen. Har sensorerna ({batt_in}, {batt_out}) varit desamma hela tiden kan du vända riktningen här. Har du bytt sensor eller inställning, rätta i stället det som ändrades under Konfigurera om. Ditt betyg ingår inte i jämförelsen med andra anläggningar, och ekonomin räknas med schabloner, tills riktningen stämmer.",
             "menu_options": {
               "flip": "Vänd riktningen i den lagrade historiken",
               "ignore": "Ignorera"
@@ -341,7 +341,7 @@
     },
     "battery_direction_no_fix": {
       "title": "Wolta: laddning och urladdning ser omkastade ut",
-      "description": "När din data säger att batteriet laddar, sjunker batteriets laddningsnivå, och tvärtom. Det gäller {reversed_days} dygn. Wolta kan inte avgöra tillräckligt säkert när det började, och vänder därför inget åt dig. Kontrollera sensorerna för laddning ({batt_in}) och urladdning ({batt_out}) under Konfigurera. Ditt betyg ingår inte i jämförelsen med andra anläggningar, och ekonomin räknas med schabloner, tills riktningen stämmer."
+      "description": "När din data säger att batteriet laddar, sjunker batteriets laddningsnivå, och tvärtom. Det gäller {reversed_days} dygn. Wolta kan inte avgöra tillräckligt säkert när det började, och vänder därför inget åt dig. Kontrollera sensorerna för laddning ({batt_in}) och urladdning ({batt_out}) under Konfigurera om. Ditt betyg ingår inte i jämförelsen med andra anläggningar, och ekonomin räknas med schabloner, tills riktningen stämmer."
     },
     "battery_direction_refused": {
       "title": "Wolta: laddning och urladdning vändes inte",
@@ -391,7 +391,7 @@
           "grid_in": "Köpt el i kWh (en mätare som bara ökar). Samma sensor som i energipanelen. Ska öka varje natt.",
           "grid_out": "Såld el i kWh (en mätare som bara ökar). Samma sensor som i energipanelen.",
           "solar": "Solproduktion i kWh (en mätare som bara ökar). Flera växelriktare läggs ihop.",
-          "external_control_entity": "Sensor som är 'på' när batteriet styrs av en flextjänst (t.ex. Tibber Grid Rewards). Perioderna räknas neutralt i optimeringsbetyget.",
+          "external_control_entity": "Sensor som är 'på' när batteriet styrs av en flextjänst (t.ex. Tibber Grid Rewards). Under perioderna följer riktmärket, det bästa schemat som optimeringsbetyget mäts mot, batteriets faktiska drift. De räknas därför inte som missat värde. Ju större andel av tiden de utgör, desto närmare 100 dras betyget.",
           "flex_compensation_entity": "Sensor med ersättningen din flexleverantör betalar dig (t.ex. CheckWatt eller Tibber Grid Rewards), i kronor. Wolta läser månadssumman och visar den bredvid vad flexdeltagandet kostade i avstått spotvärde. Sensorn måste ha state_class total eller total_increasing — en measurement-sensor har ingen månadssumma att läsa. Belopp du själv har matat in på wolta.se hålls separat och skrivs aldrig över.",
           "soc_entities": "Krävs för att betyget ska kunna jämföras med andra anläggningar. Historik upp till 365 dagar laddas upp direkt. Du kan ändra valet senare under Konfigurera om."
         }
@@ -420,7 +420,7 @@
       },
       "plant": {
         "title": "Elpriszon och styrsystem",
-        "description": "Batterikapacitet, effekt och verkningsgrad mäts ur din uppladdade data – inget att fylla i. Din 15-minutersdata lagras hos Wolta, ditt anonymiserade optimeringsbetyg ingår i den publika jämförelsen, och allt raderas när du tar bort integrationen. {zone_hint}",
+        "description": "Batterikapacitet, effekt och verkningsgrad mäts ur din uppladdade data – inget att fylla i. Din 15-minutersdata lagras hos Wolta. Betyget ingår anonymiserat i jämförelsen med andra anläggningar när det är jämförbart. Allt raderas när du tar bort integrationen. {zone_hint}",
         "data": {
           "zone": "Elpriszon",
           "control_system": "Styrsystem",
@@ -428,8 +428,8 @@
           "invert_battery": "Batteriladdning/urladdning omvänd"
         },
         "data_description": {
-          "zone": "Går inte att ändra efter att anläggningen skapats – zonen avgör vilken prisserie ditt betyg och din ekonomi mäts mot.",
-          "control_system": "Förifylld ur batterisensorernas integration när Wolta känner igen den – ändra om den är fel. Påverkar inte betyget; låter Wolta jämföra dig med anläggningar på samma system.",
+          "zone": "Kan rättas senare inom samma land, under Konfigurera → Rätta elområdet. Zonen avgör vilken prisserie ditt betyg och din ekonomi mäts mot.",
+          "control_system": "Förifylld ur batterisensorernas integration när Wolta känner igen den – ändra om den är fel. Har du bytt styrsystem anger du både det tidigare systemet och datumet för bytet på wolta.se. Betygets jämförelseperiod kan då börja vid bytet.",
           "invert_battery": "Slå på om ditt betyg ser inverterat ut (kraftigt negativt). Förvald när din historik visar mer energi ut ur batteriet än in."
         }
       },
@@ -467,7 +467,7 @@
           "grid_in": "Köpt el i kWh (en mätare som bara ökar). Samma sensor som i energipanelen. Ska öka varje natt.",
           "grid_out": "Såld el i kWh (en mätare som bara ökar). Samma sensor som i energipanelen.",
           "solar": "Solproduktion i kWh (en mätare som bara ökar). Flera växelriktare läggs ihop.",
-          "external_control_entity": "Sensor som är 'på' när batteriet styrs av en flextjänst (t.ex. Tibber Grid Rewards). Perioderna räknas neutralt i optimeringsbetyget.",
+          "external_control_entity": "Sensor som är 'på' när batteriet styrs av en flextjänst (t.ex. Tibber Grid Rewards). Under perioderna följer riktmärket, det bästa schemat som optimeringsbetyget mäts mot, batteriets faktiska drift. De räknas därför inte som missat värde. Ju större andel av tiden de utgör, desto närmare 100 dras betyget.",
           "flex_compensation_entity": "Sensor med ersättningen din flexleverantör betalar dig (t.ex. CheckWatt eller Tibber Grid Rewards), i kronor. Wolta läser månadssumman och visar den bredvid vad flexdeltagandet kostade i avstått spotvärde. Sensorn måste ha state_class total eller total_increasing — en measurement-sensor har ingen månadssumma att läsa. Belopp du själv har matat in på wolta.se hålls separat och skrivs aldrig över.",
           "soc_entities": "Krävs för att betyget ska kunna jämföras med andra anläggningar. Historik upp till 365 dagar laddas upp direkt. Du kan ändra valet senare under Konfigurera om."
         }
@@ -572,7 +572,7 @@
               "battery_kwh": "Användbar kapacitet — hur många kWh batteriet faktiskt levererar vid en full urladdning, **mätt med batteriets egna sensorer** – lämna tomt medan Wolta mäter. Det är mindre än märkt kapacitet. Mäter batterisensorerna på växelströmssidan är det också mindre än energin din batteri-app visar vid 100 % (det är DC-/cellvärdet), eftersom växelriktaren tappar energi när den gör om till och från batteriet. Betyget jämför dig med en perfekt styrning på DIN hårdvara, så använd det användbara värdet — inte märkt — så jämförelsen blir rättvis. Batterier med reserv/SoC-golv (t.ex. Emaldo) levererar ännu mindre. Med några månaders historik mäter Wolta detta åt dig och kan föreslå värdet via en reparation.",
               "nameplate_kwh": "Tillverkarens märkta kapacitet (t.ex. sonnen 10p/22 = 22 kWh märkt / 20 kWh användbar). Används av utöka-kalkylen på wolta.se så att priser per kWh (som anges per märkt kWh) jämförs rättvist mot vad batteriet faktiskt levererar. Lämna tomt om ditt batteri marknadsförs med användbar kapacitet (t.ex. Tesla Powerwall).",
               "battery_kw": "Maximal ladd-/urladdningseffekt i kW – lämna tomt medan Wolta mäter.",
-              "nameplate_kw": "Tillverkarens märkta effekt (t.ex. 8 kW). Wolta använder den för att förklara en lägre uppmätt effekt, och som batteriets effekt när inget har mätts.",
+              "nameplate_kw": "Tillverkarens märkta effekt (t.ex. 8 kW). Wolta använder den som batteriets effekt när den är högre än den uppmätta effekten, eller när inget har mätts. En för hög uppgift sänker därför betyget.",
               "eff": "Verkningsgrad tur och retur (0,5–1,0) där batterisensorerna mäter: på en hybridväxelriktare ofta batteriets likströmssida (DC), på ett AC-kopplat batteri växelströmssidan. Förifyllt med värdet som är sparat hos Wolta. Ändrade anläggningsvärden räknar om betyget server-side.",
               "reserve_pct": "Andelen av användbar kapacitet som din styrning aldrig laddar ur under (t.ex. backup-reserv). Betygsbänken spelar då med samma fönster som du. Ange användbar kapacitet ovan – reserven dras av här, dra inte av den två gånger. Rensa fältet för att ta bort reserven."
             }
@@ -586,9 +586,9 @@
               "own_reserve_pct": "Egen reserv (%)"
             },
             "data_description": {
-              "own_capacity_kwh": "Lämna tomt så använder Wolta det uppmätta. Dina värden påverkar bara ditt eget betyg, inte jämförelsen. Ange kapaciteten efter reserven, alltså det batteriet faktiskt kan använda.",
-              "own_power_kw": "Lämna tomt så använder Wolta det uppmätta. Dina värden påverkar bara ditt eget betyg, inte jämförelsen.",
-              "own_eff_pct": "Lämna tomt så använder Wolta det uppmätta. Dina värden påverkar bara ditt eget betyg, inte jämförelsen.",
+              "own_capacity_kwh": "Lämna tomt så använder Wolta det uppmätta. Dina värden påverkar ditt betyg och ekonomin. Jämförelsen påverkas inte. Ange kapaciteten efter reserven, alltså det batteriet faktiskt kan använda.",
+              "own_power_kw": "Lämna tomt så använder Wolta det uppmätta. Dina värden påverkar ditt betyg och ekonomin. Jämförelsen påverkas inte.",
+              "own_eff_pct": "Lämna tomt så använder Wolta det uppmätta. Dina värden påverkar ditt betyg och ekonomin. Jämförelsen påverkas inte.",
               "own_reserve_pct": "Lämna tomt så använder Wolta den uppmätta reserven. Din reserv gäller både ditt betyg och jämförelsen."
             }
           },

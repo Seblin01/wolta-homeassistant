@@ -257,9 +257,9 @@ def test_control_system_required_repair_has_the_pick_step_and_aborts(path: Path)
 
 
 @pytest.mark.parametrize("lang, needles", [
-    ("en", ("same control system", "wolta.se")),
-    ("sv", ("samma styrsystem", "wolta.se"))])
-def test_control_system_required_repair_says_why_and_where_to_change_it(
+    ("en", ("the earlier system", "the date of the change", "wolta.se")),
+    ("sv", ("det tidigare systemet", "datumet för bytet", "wolta.se"))])
+def test_control_system_required_repair_says_where_to_enter_a_change(
         lang: str, needles: tuple[str, ...]) -> None:
     data = json.loads((_TRANSLATIONS / f"{lang}.json").read_text(encoding="utf-8"))
     issue = data["issues"]["control_system_required"]
@@ -1118,10 +1118,10 @@ def test_translations_have_prices_incl_vat(path: Path) -> None:
 
 
 _OWN_NOTE = {
-    "sv": "Lämna tomt så använder Wolta det uppmätta. Dina värden påverkar bara ditt eget betyg, "
-          "inte jämförelsen.",
-    "en": "Leave empty and Wolta uses the measured value. Your values only affect your own grade, "
-          "not the comparison.",
+    "sv": "Lämna tomt så använder Wolta det uppmätta. Dina värden påverkar ditt betyg och ekonomin. "
+          "Jämförelsen påverkas inte.",
+    "en": "Leave empty and Wolta uses the measured value. Your values affect your grade and the economics. "
+          "The comparison is not affected.",
 }
 _OWN_CAPACITY_NOTE = {
     "sv": "Ange kapaciteten efter reserven, alltså det batteriet faktiskt kan använda.",
