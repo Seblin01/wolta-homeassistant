@@ -70,8 +70,8 @@ No account or API token is required. Setup starts with a choice:
 - Map your HA energy sensors for battery charge, battery discharge, grid import and grid export (prefilled from the Energy dashboard). Solar is optional.
 
 **Step 2 – Price zone and control system (create path)**
-- Pick your price zone. Nothing is preselected: the zone suggested from your Home Assistant location is listed first and labelled, but you have to choose it — the zone cannot be changed after the plant is created.
-- Confirm the control system (prefilled when Wolta recognises the integration behind your battery sensors — for a Riemann-sum helper, the integration behind its source sensor) and check the charge/discharge direction toggle (preselected when your history looks reversed). The form states plainly what setup means: your 15-minute energy data is stored at Wolta, your anonymised optimisation grade is included in the public comparison, and removing the integration deletes all of it — see [Privacy](docs/privacy.md). There is no separate checkbox for any of this; it isn't optional.
+- Pick your price zone. Nothing is preselected: the zone suggested from your Home Assistant location is listed first and labelled, but you have to choose it. If it is wrong, you can correct it later within the same country, under Configure → Correct the price zone.
+- Confirm the control system (prefilled when Wolta recognises the integration behind your battery sensors — for a Riemann-sum helper, the integration behind its source sensor) and check the charge/discharge direction toggle (preselected when your history looks reversed). The form states plainly what setup means: your 15-minute energy data is stored at Wolta, the grade is included anonymised in the comparison with other installations when it is comparable, and removing the integration deletes all of it. See [Privacy](docs/privacy.md). There is no separate checkbox for any of this; it isn't optional.
 - Submit. **You are not asked for battery capacity, power or efficiency**: Wolta measures them from the data the integration uploads. The status sensor shows *Measuring battery* until then (typically 30 days with a few full charges). If the data cannot yield them — the battery never charges fully, or one stream is empty — a Repair asks for the nameplate values instead; you can also enter them any time under Configure → Settings.
 
 ## Documentation
@@ -88,7 +88,8 @@ No account or API token is required. Setup starts with a choice:
 ## Links
 
 - [wolta.se](https://wolta.se) – the service
-- [wolta.se/om](https://wolta.se/om) – about & privacy
+- [wolta.se/om](https://wolta.se/om) – about
+- [wolta.se/integritet](https://wolta.se/integritet) – privacy policy
 - [GitHub issues](https://github.com/Seblin01/wolta-homeassistant/issues) – bug reports & feature requests
 
 ## License

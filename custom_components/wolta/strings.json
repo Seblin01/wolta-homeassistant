@@ -167,7 +167,7 @@
         "step": {
           "init": {
             "title": "Your battery's state of charge",
-            "description": "Wolta needs the battery's state of charge (SoC, the charge level in %) so that the grade can be compared with other plants. Without it the grade is computed on the battery details you entered and is not compared.\n\nIf you pick a sensor, up to 365 days of its history is uploaded right away.\n\nIf the battery has no SoC sensor, say so. Plants that have neither picked a SoC sensor nor said that the battery has none will stop being able to upload data in a coming version.",
+            "description": "Wolta needs the battery's state of charge (SoC, the charge level in %) so that the grade can be compared with other plants. Without it Wolta measures the battery's capacity and efficiency from its charge and discharge energy where it can. The grade is then not compared.\n\nIf you pick a sensor, up to 365 days of its history is uploaded right away.\n\nIf the battery has no SoC sensor, say so. Plants that have neither picked a SoC sensor nor said that the battery has none will stop being able to upload data in a coming version.",
             "menu_options": {
               "pick_sensors": "Pick a state-of-charge sensor",
               "soc_absent": "My battery has no SoC sensor"
@@ -203,7 +203,7 @@
         "step": {
           "pick": {
             "title": "Your battery's control system",
-            "description": "The grade can only be compared with plants on the same control system. Pick the one that runs your battery. If yours is not in the list, pick Other and enter its name. You can change the choice later on wolta.se.",
+            "description": "If you have changed your control system, enter both the earlier system and the date of the change on wolta.se. The grade's comparison period can then start at the change. Pick the one that runs your battery. If yours is not in the list, pick Other and enter its name. You can change the choice later on wolta.se.",
             "data": {
               "control_system": "Control system",
               "control_system_name": "Control system name (when Other)"
@@ -391,7 +391,7 @@
           "grid_in": "Electricity bought, in kWh (a meter that only goes up). The same sensor as in the energy dashboard. Should rise every night.",
           "grid_out": "Electricity sold, in kWh (a meter that only goes up). The same sensor as in the energy dashboard.",
           "solar": "Solar production, in kWh (a meter that only goes up). Several inverters are added together.",
-          "external_control_entity": "Sensor that is 'on' when the battery is controlled by a flex-market service (e.g. Tibber Grid Rewards). Those periods are counted neutrally in the optimisation grade.",
+          "external_control_entity": "Sensor that is 'on' when the battery is controlled by a flex-market service (e.g. Tibber Grid Rewards). In those periods the benchmark, the best schedule the optimisation grade is measured against, follows the battery's actual operation. They are therefore not counted as missed value. The larger their share of the time, the closer the grade is pulled to 100.",
           "flex_compensation_entity": "Sensor holding the compensation your flex-market provider pays you (e.g. CheckWatt or Tibber Grid Rewards), in SEK. Wolta reads the monthly total and shows it next to what the flex participation cost you in foregone spot value. It must be a sensor with state_class total or total_increasing — a measurement sensor has no monthly sum to read. Amounts you have entered yourself on wolta.se are kept separately and are never overwritten.",
           "soc_entities": "Required for the grade to be compared with other plants. History of up to 365 days is uploaded right away. You can change the choice later under Reconfigure."
         }
@@ -420,7 +420,7 @@
       },
       "plant": {
         "title": "Price zone and control system",
-        "description": "Battery capacity, power and efficiency are measured from your uploaded data – nothing to type. Your 15-minute energy data is stored at Wolta, your anonymised optimisation grade is included in the public comparison, and removing the integration deletes all of it. {zone_hint}",
+        "description": "Battery capacity, power and efficiency are measured from your uploaded data – nothing to type. Your 15-minute energy data is stored at Wolta. The grade is included anonymised in the comparison with other installations when it is comparable. Removing the integration deletes all of it. {zone_hint}",
         "data": {
           "zone": "Electricity price zone",
           "control_system": "Control system",
@@ -428,8 +428,8 @@
           "invert_battery": "Battery charge/discharge reversed"
         },
         "data_description": {
-          "zone": "Cannot be changed after the plant is created – it decides which price series your grade and economics are measured against.",
-          "control_system": "Prefilled from your battery sensors' integration when Wolta recognises it – change it if it is wrong. Does not affect the grade; lets Wolta compare you with plants on the same system.",
+          "zone": "Can be corrected later within the same country, under Configure → Correct the price zone. It decides which price series your grade and economics are measured against.",
+          "control_system": "Prefilled from your battery sensors' integration when Wolta recognises it – change it if it is wrong. If you have changed your control system, enter both the earlier system and the date of the change on wolta.se. The grade's comparison period can then start at the change.",
           "invert_battery": "Turn on if your grade looks inverted (a strongly negative score). Preselected when your history shows more energy leaving the battery than entering it."
         }
       },
@@ -467,7 +467,7 @@
           "grid_in": "Electricity bought, in kWh (a meter that only goes up). The same sensor as in the energy dashboard. Should rise every night.",
           "grid_out": "Electricity sold, in kWh (a meter that only goes up). The same sensor as in the energy dashboard.",
           "solar": "Solar production, in kWh (a meter that only goes up). Several inverters are added together.",
-          "external_control_entity": "Sensor that is 'on' when the battery is controlled by a flex-market service (e.g. Tibber Grid Rewards). Those periods are counted neutrally in the optimisation grade.",
+          "external_control_entity": "Sensor that is 'on' when the battery is controlled by a flex-market service (e.g. Tibber Grid Rewards). In those periods the benchmark, the best schedule the optimisation grade is measured against, follows the battery's actual operation. They are therefore not counted as missed value. The larger their share of the time, the closer the grade is pulled to 100.",
           "flex_compensation_entity": "Sensor holding the compensation your flex-market provider pays you (e.g. CheckWatt or Tibber Grid Rewards), in SEK. Wolta reads the monthly total and shows it next to what the flex participation cost you in foregone spot value. It must be a sensor with state_class total or total_increasing — a measurement sensor has no monthly sum to read. Amounts you have entered yourself on wolta.se are kept separately and are never overwritten.",
           "soc_entities": "Required for the grade to be compared with other plants. History of up to 365 days is uploaded right away. You can change the choice later under Reconfigure."
         }
@@ -572,7 +572,7 @@
               "battery_kwh": "Usable capacity — the kWh the battery actually delivers on a full discharge, **as its own sensors measure it** – leave empty while Wolta is measuring. This is less than the nameplate rating. If the battery sensors measure on the AC side, it is also less than the energy your battery app shows at 100 % SoC (that's the DC/cell figure), because the inverter loses energy converting to and from the battery. The grade compares you against a perfect controller on YOUR hardware, so use the usable value — not nameplate — to keep the comparison fair. Batteries with a reserve/SoC floor (e.g. Emaldo) deliver even less. With a few months of history, Wolta measures this for you and can suggest the value via a Repair.",
               "nameplate_kwh": "The manufacturer-rated capacity (e.g. sonnen 10p/22 = 22 kWh nameplate / 20 kWh usable). Used by the expansion calculator on wolta.se so per-kWh prices (quoted per nameplate kWh) are compared fairly against what the battery actually delivers. Leave empty if your battery is marketed by usable capacity (e.g. Tesla Powerwall).",
               "battery_kw": "Maximum charge/discharge power in kW – leave empty while Wolta is measuring.",
-              "nameplate_kw": "The manufacturer's rated power (e.g. 8 kW). Wolta uses it to explain a lower measured power, and as the battery's power when nothing has been measured.",
+              "nameplate_kw": "The manufacturer's rated power (e.g. 8 kW). Wolta uses it as the battery's power when it is higher than the measured power, or when nothing has been measured. Too high a figure therefore lowers the grade.",
               "eff": "Round-trip efficiency (0.5–1.0) where your battery sensors measure: on a hybrid inverter often the battery's DC side, on an AC-coupled battery the AC side. Prefilled with the value stored at Wolta. Changing plant values triggers a server-side regrade.",
               "reserve_pct": "The share of usable capacity your control system never discharges below (e.g. backup reserve). The grade benchmark then plays with the same window you do. Enter usable capacity above — the reserve is subtracted here, don't subtract it twice. Clear the field to remove the reserve."
             }
@@ -586,9 +586,9 @@
               "own_reserve_pct": "Your reserve (%)"
             },
             "data_description": {
-              "own_capacity_kwh": "Leave empty and Wolta uses the measured value. Your values only affect your own grade, not the comparison. Enter the capacity after the reserve, that is, what the battery can actually use.",
-              "own_power_kw": "Leave empty and Wolta uses the measured value. Your values only affect your own grade, not the comparison.",
-              "own_eff_pct": "Leave empty and Wolta uses the measured value. Your values only affect your own grade, not the comparison.",
+              "own_capacity_kwh": "Leave empty and Wolta uses the measured value. Your values affect your grade and the economics. The comparison is not affected. Enter the capacity after the reserve, that is, what the battery can actually use.",
+              "own_power_kw": "Leave empty and Wolta uses the measured value. Your values affect your grade and the economics. The comparison is not affected.",
+              "own_eff_pct": "Leave empty and Wolta uses the measured value. Your values affect your grade and the economics. The comparison is not affected.",
               "own_reserve_pct": "Leave empty and Wolta uses the measured reserve. Your reserve applies to both your grade and the comparison."
             }
           },

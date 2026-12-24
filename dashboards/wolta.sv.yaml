@@ -11,7 +11,8 @@
 #      nedan (från "type: vertical-stack") in i ett Manuellt kort.
 #
 # Sensorerna visar "unavailable"/"unknown" tills första omräkningen är klar
-# (kräver ≥30 dagars data; IRR/återbetalning/facit kräver dessutom
+# (kräver 7 dygns data, som ger ett preliminärt betyg; internränta,
+# återbetalningstid och facit i år kräver dessutom 30 dygn och
 # inköpspris+datum, ställbart via integrationens Konfigurera-dialog).
 
 title: Wolta Batterianalys
