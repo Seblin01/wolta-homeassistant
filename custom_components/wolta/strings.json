@@ -203,7 +203,7 @@
         "step": {
           "pick": {
             "title": "Your battery's control system",
-            "description": "If you have changed your control system, enter both the earlier system and the date of the change on wolta.se. The grade's comparison period can then start at the change. Pick the one that runs your battery. If yours is not in the list, pick Other and enter its name. You can change the choice later on wolta.se.",
+            "description": "Pick the control system that runs your battery. If yours is not in the list, pick Other and enter its name. You can change the choice later on wolta.se. If you have changed your control system, enter both the earlier system and the date of the change on wolta.se. The grade's comparison period can then start at the change.",
             "data": {
               "control_system": "Control system",
               "control_system_name": "Control system name (when Other)"

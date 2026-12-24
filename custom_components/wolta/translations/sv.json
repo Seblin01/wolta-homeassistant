@@ -203,7 +203,7 @@
         "step": {
           "pick": {
             "title": "Batteriets styrsystem",
-            "description": "Har du bytt styrsystem anger du både det tidigare systemet och datumet för bytet på wolta.se. Betygets jämförelseperiod kan då börja vid bytet. Välj det som styr ditt batteri. Finns det inte i listan väljer du Annat och anger systemets namn. Du kan ändra valet senare på wolta.se.",
+            "description": "Välj det styrsystem som styr ditt batteri. Finns det inte i listan väljer du Annat och anger systemets namn. Du kan ändra valet senare på wolta.se. Har du bytt styrsystem anger du både det tidigare systemet och datumet för bytet på wolta.se. Betygets jämförelseperiod kan då börja vid bytet.",
             "data": {
               "control_system": "Styrsystem",
               "control_system_name": "Styrsystemets namn (vid Annat)"
