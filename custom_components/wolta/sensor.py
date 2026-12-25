@@ -392,8 +392,10 @@ def _capex_scope_attr(results: dict) -> dict[str, Any]:
 
 
 def _applied_reserve_attr(results: dict) -> dict[str, Any]:
-    """applied_reserve (plan 38 / issue #1): the SoC reserve floor the grade
-    calculation actually used, when one is configured. Top-level key on /results —
+    """applied_reserve (plan 38 / issue #1): the configured SoC reserve floor
+    (reserve_pct) and the battery capacity left above it (effective_kwh). With
+    measured data, effective_kwh is the capacity the economics calculation uses,
+    not the capacity behind the comparison grade. Top-level key on /results —
     omitted entirely (not None) when the backend hasn't sent one (no reserve
     configured, or no grade cached yet), so existing automations checking for its
     presence keep working unchanged."""
