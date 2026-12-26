@@ -445,15 +445,25 @@ def _comparison_attr(results: dict) -> dict[str, Any]:
     """in_comparison / comparison_reasons (spec 2026-11-11 4.5): read from the same
     results.betyg.benchmark block as the grade, {comparable, reasons}. Describes the plant,
     not the number on the sensor, so it sits on both grade sensors. {} when the block is
-    absent. The reason codes pass through untouched (unknown codes included) and only come
-    along when the plant is outside the comparison and the list is not empty."""
-    block = (results.get("betyg") or {}).get("benchmark")
+    absent.
+
+    comparable only says that the grade can be compared. Whether the plant takes part is
+    results.betyg.peer.opted_out (server api 0.168.0): true when the comparison is switched
+    off for the plant or for a copy of it. Absent otherwise and on older servers, where
+    comparable is the whole answer.
+
+    The reason codes say why the grade is not comparable. They pass through untouched
+    (unknown codes included) and only come along when it is not and the list is not empty.
+    Opting out has no code from the server, so none is made up here."""
+    betyg = results.get("betyg") or {}
+    block = betyg.get("benchmark")
     if not isinstance(block, dict) or block.get("comparable") is None:
         return {}
-    in_comparison = bool(block["comparable"])
-    attrs: dict[str, Any] = {"in_comparison": in_comparison}
+    comparable = bool(block["comparable"])
+    opted_out = bool((betyg.get("peer") or {}).get("opted_out"))
+    attrs: dict[str, Any] = {"in_comparison": comparable and not opted_out}
     reasons = block.get("reasons")
-    if not in_comparison and reasons:
+    if not comparable and reasons:
         attrs["comparison_reasons"] = reasons
     return attrs
 
