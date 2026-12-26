@@ -8045,10 +8045,10 @@ async def test_options_sale_change_with_sale_history_sends_only_the_scalars(
 
 @pytest.mark.asyncio
 async def test_options_benefit_change_echoes_the_filled_in_zero_terms(hass: HomeAssistant) -> None:
-    """The confirm-both echo next to ruling 18: the stored terms are the 0.0 every new row gets
-    and there is no history. Changing the grid benefit sends that 0.0 back with it, exactly
-    these two keys: equal to the stored value, it is no change on the server, so the terms stay
-    unanswered and a later first value other than 0 still applies from the start."""
+    """The confirm-both echo next to ruling 18: the stored terms are 0.0, the answer "plain
+    spot", and there is no history. Changing the grid benefit sends that 0.0 back with it,
+    exactly these two keys: equal to the stored value, it is no change on the server and adds
+    no entry to the history of the terms."""
     entry = _make_mock_entry(hass, extra_data={CONF_EXPORT_EXTRA_ORE: 0.0})
     mock_client, _ = _mock_options_env(entry)
     with _options_patched(mock_client):

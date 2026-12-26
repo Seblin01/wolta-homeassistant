@@ -864,13 +864,10 @@ def test_all_year_grid_fee_repair_keeps_cents(path: Path) -> None:
 
 # --- The sale side's history (HACS 0.54.0, spec 2026-10-27-marknadsanpassning Tillägg 5): the
 # form edits today's grid benefit and retailer's terms; the history is kept and corrected on
-# wolta.se. The server's rulings 18 and 19 decide when a save applies from the start instead. ---
-
-_SALE_FIELDS = ("grid_benefit_ore", "export_extra_ore", "export_extra_pct")
-
+# wolta.se. The server's rulings 18, 19 and 21 decide when a save applies from the start instead. ---
 
 @pytest.mark.parametrize("path", _ALL_COPY, ids=lambda p: p.name)
-@pytest.mark.parametrize("field", _SALE_FIELDS)
+@pytest.mark.parametrize("field", ["grid_benefit_ore", "export_extra_pct"])
 def test_sale_help_says_a_change_applies_from_today_after_the_first_answer(
     path: Path, field: str
 ) -> None:
@@ -892,51 +889,65 @@ def test_sale_help_says_the_history_and_corrections_are_on_wolta_se(path: Path, 
 
 
 @pytest.mark.parametrize("path", _ALL_COPY, ids=lambda p: p.name)
-def test_terms_help_says_the_first_answer_other_than_zero_applies_to_all_history(
+def test_terms_help_says_the_first_answer_applies_to_all_history_zero_included(
     path: Path,
 ) -> None:
-    """Ruling 18: an empty field is stored as 0, so 0 is not an answer and the first value other
-    than 0 applies to all of the history. Someone who really had 0 corrects the date on the web.
-    The ruling only holds while the terms have no history list (the server's _sale_unanswered is
-    reached only without entries): with one, every change is an entry dated today, also from a
-    today's entry of 0. The condition is part of the sentence, as in the server's copy."""
+    """Ruling 18 as the server applies it now (_sale_unanswered: nothing stored): a stored 0 is
+    the answer "plain spot", so the first answer applies to all of the history also when it is 0,
+    and every later change is dated today. Ruling 21 (_split_answer) is the one exception: terms
+    without a history, saved together with the first grid benefit, are corrected from the start.
+    The form stores an empty field as 0 only next to a grid benefit."""
     text = _tariffs(path)["data_description"]["export_extra_ore"]
     if path.name == "sv.json":
-        needles = ("Så länge villkoren inte har någon historik på wolta.se gäller ditt första "
-                   "svar som inte är 0 hela din historik",
-                   "ett tomt fält sparas som 0", "hade du verkligen 0",
-                   "Med en historik gäller varje ändring från i dag, också från 0")
-        unconditional = "Ditt första svar som inte är 0 gäller hela din historik"
+        rule = ("I SE1–SE4 gäller ditt första svar hela din historik, också 0. "
+                "Ett tomt fält sparas som 0 när du anger en nätnytta. "
+                "Därefter gäller en ändring från i dag. "
+                "Undantaget är när du anger din första nätnytta och villkoren saknar historik: "
+                "då gäller ändringen också hela din historik.")
+        old = ("som inte är 0", "hade du verkligen 0")
     else:
-        needles = ("While your terms have no history on wolta.se, your first answer other than 0 "
-                   "applies to all of your history",
-                   "an empty field is stored as 0", "if you really had 0",
-                   "With a history, every change applies from today, also from 0")
-        unconditional = "Your first answer other than 0 applies to all of your history"
-    for needle in needles:
-        assert needle in text, (path.name, needle)
-    assert unconditional not in text, path.name
+        rule = ("In SE1–SE4 your first answer applies to all of your history, 0 included. "
+                "An empty field is stored as 0 when you enter a grid benefit. "
+                "After that, a change applies from today. "
+                "The exception is when you enter your first grid benefit and your terms have no "
+                "history: then the change also applies to all of your history.")
+        old = ("other than 0", "if you really had 0")
+    assert rule in text, path.name
+    for phrase in old:
+        assert phrase not in text, (path.name, phrase)
 
 
 @pytest.mark.parametrize("path", _ALL_COPY, ids=lambda p: p.name)
 def test_terms_help_says_a_cleared_field_is_plain_spot(path: Path) -> None:
-    """Ruling 10: clearing answered terms is a change to 0 (plain spot), from today in SE1-SE4.
-    The server counts missing terms as 0 in every zone, so "your country's standard" named
-    nothing the owner could look up."""
+    """Ruling 10: clearing answered terms is a change to 0 (plain spot). The server counts
+    missing terms as 0 in every zone, so "your country's standard" named nothing the owner could
+    look up."""
     text = _tariffs(path)["data_description"]["export_extra_ore"]
     if path.name == "sv.json":
-        assert "Rensa fältet för ren spot (0); i SE1–SE4 gäller det från i dag" in text
+        assert "Rensa fältet för ren spot (0)." in text
         assert "landets schablon" not in text
     else:
-        assert "Clear the field for plain spot (0); in SE1–SE4 it applies from today" in text
+        assert "Clear the field for plain spot (0)." in text
         assert "standard tariff" not in text
 
 
-@pytest.mark.parametrize("doc", ["docs/configuration.md", "docs/release-notes/release-notes-v0.54.0.md"])
-def test_docs_state_ruling_18_with_its_no_history_condition(doc: str) -> None:
-    """The configuration page and the release notes say the same as the help text and the server's copy:
-    the first terms other than 0 apply to all of the history only while there is no history."""
-    text = (_COMPONENT.parents[1] / doc).read_text(encoding="utf-8")
+def test_configuration_page_states_the_first_answer_rule_for_the_terms() -> None:
+    """The configuration page says the same as the help text: 0 is an answer, and the only
+    exception is the first grid benefit while the terms have no history."""
+    text = (_COMPONENT.parents[1] / "docs/configuration.md").read_text(encoding="utf-8")
+    assert "your first answer applies to all of your history, 0 included" in text
+    assert "an empty field is stored as 0 when you enter a grid benefit" in text
+    assert ("The exception is when you enter your first grid benefit and your terms have no "
+            "history: then the change also applies to all of your history.") in text
+    assert "first value other than 0" not in text
+    assert "0 is not counted as an answer" not in text
+
+
+def test_release_notes_v0540_keep_the_rule_of_that_release() -> None:
+    """The v0.54.0 notes are history: they describe the rule that applied then (a 0 was not an
+    answer) and are not rewritten when the rule changes."""
+    path = _COMPONENT.parents[1] / "docs/release-notes/release-notes-v0.54.0.md"
+    text = path.read_text(encoding="utf-8")
     assert "the first value other than 0, as long as the terms have no history on wolta.se" in text
     assert "with a history, every change of the terms applies from today, also from a 0" in text
 
