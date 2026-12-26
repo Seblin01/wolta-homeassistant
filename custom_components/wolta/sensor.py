@@ -448,7 +448,7 @@ def _comparison_attr(results: dict) -> dict[str, Any]:
     absent.
 
     comparable only says that the grade can be compared. Whether the plant takes part is
-    results.betyg.peer.opted_out (server api 0.168.0): true when the comparison is switched
+    results.betyg.peer.opted_out (server api 0.170.0): true when the comparison is switched
     off for the plant or for a copy of it. Absent otherwise and on older servers, where
     comparable is the whole answer.
 

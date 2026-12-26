@@ -1631,7 +1631,7 @@ def test_benchmark_comparable():
 
 
 # What the server sends as results.betyg.peer while the comparison is switched off for the
-# house (server api 0.168.0): the placement is hidden and the flag says why.
+# house (server api 0.170.0): the placement is hidden and the flag says why.
 _PEER_OPTED_OUT = {"n": 0, "percentile": None, "opted_out": True}
 
 
