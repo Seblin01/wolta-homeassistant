@@ -1630,6 +1630,55 @@ def test_benchmark_comparable():
         assert "comparison_reasons" not in attrs
 
 
+# What the server sends as results.betyg.peer while the comparison is switched off for the
+# house (server api 0.170.0): the placement is hidden and the flag says why.
+_PEER_OPTED_OUT = {"n": 0, "percentile": None, "opted_out": True}
+
+
+def test_opted_out_of_comparison():
+    """The grade can be compared, but the comparison is switched off: the plant is not in
+    it. No reason code is invented, the server sends none."""
+    block = {"method": "data", "comparable": True, "reasons": []}
+    results = _with_betyg(benchmark=block, peer=_PEER_OPTED_OUT)
+    for key in ("optimeringsbetyg", "jamforelsebetyg"):
+        attrs = _sensor(key, results, _ACTIVE).extra_state_attributes
+        assert attrs["in_comparison"] is False
+        assert "comparison_reasons" not in attrs
+        assert attrs["benchmark"] == block
+
+
+def test_opted_out_keeps_reasons_of_a_grade_that_is_not_comparable():
+    block = {"method": "data", "comparable": False, "reasons": ["no_soc"]}
+    results = _with_betyg(benchmark=block, peer=_PEER_OPTED_OUT)
+    for key in ("optimeringsbetyg", "jamforelsebetyg"):
+        attrs = _sensor(key, results, _ACTIVE).extra_state_attributes
+        assert attrs["in_comparison"] is False
+        assert attrs["comparison_reasons"] == ["no_soc"]
+
+
+@pytest.mark.parametrize(
+    "peer",
+    [None, {"n": 0, "percentile": None}, {"n": 211, "percentile": 41},
+     {"n": 211, "percentile": 41, "opted_out": False}],
+)
+def test_not_opted_out_stays_in_comparison(peer):
+    """Older servers send no opted_out: the answer is comparable alone, also when there is
+    nobody to compare with (n 0)."""
+    block = {"method": "data", "comparable": True, "reasons": []}
+    results = _with_betyg(benchmark=block, peer=peer)
+    for key in ("optimeringsbetyg", "jamforelsebetyg"):
+        attrs = _sensor(key, results, _ACTIVE).extra_state_attributes
+        assert attrs["in_comparison"] is True
+        assert "comparison_reasons" not in attrs
+
+
+def test_opted_out_without_benchmark_gives_no_comparison_attrs():
+    for key in ("optimeringsbetyg", "jamforelsebetyg"):
+        attrs = _sensor(key, _with_betyg(peer=_PEER_OPTED_OUT), _ACTIVE).extra_state_attributes
+        assert "in_comparison" not in attrs
+        assert "comparison_reasons" not in attrs
+
+
 _OBSERVED = {
     "observed_capacity": {"kwh": 19.8, "plateau_days": 12, "n_days": 150},
     "observed_capacity_status": "ok",
