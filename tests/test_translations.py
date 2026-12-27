@@ -1172,3 +1172,46 @@ def test_own_not_saved_step_has_texts(path: Path) -> None:
     step = _load(path)["options"]["step"]["own_not_saved"]
     assert step["title"]
     assert step["description"] == "{rows}"
+
+
+# --- Data the check has rejected gives no grade at all (server api 0.173.0, grade_withheld).
+# energy_balance.excluded and a reversed battery direction both make the server reject the data,
+# so their repairs must not promise a grade. ---
+
+_ENERGY_BALANCE_ISSUES = ("energy_balance_solar_low", "energy_balance_import_low",
+                          "energy_balance_source_missing", "energy_balance_unclear")
+_DIRECTION_ISSUES = ("battery_direction_all", "battery_direction_partial",
+                     "battery_direction_since", "battery_direction_ended",
+                     "battery_direction_since_flip", "battery_direction_ended_flip",
+                     "battery_direction_no_fix")
+_OLD_GRADE_PROMISES = ("still shown to you", "kept out of the comparison",
+                       "Du ser fortfarande ditt betyg", "ingår inte i jämförelsen")
+
+
+def _issue_text(path: Path, key: str) -> str:
+    issue = _load(path)["issues"][key]
+    if "description" in issue:
+        return issue["description"]
+    return issue["fix_flow"]["step"]["init"]["description"]
+
+
+@pytest.mark.parametrize("path", _ALL_COPY, ids=lambda p: p.name)
+@pytest.mark.parametrize("key", _ENERGY_BALANCE_ISSUES)
+def test_energy_balance_repair_says_no_grade_is_shown(path: Path, key: str) -> None:
+    text = _issue_text(path, key)
+    assert ("Så länge visas inget betyg, varken här eller på wolta.se." if path.name == "sv.json"
+            else "As long as this is the case, no grade is shown, here or on wolta.se.") in text
+    for old in _OLD_GRADE_PROMISES:
+        assert old not in text, (path.name, key, old)
+
+
+@pytest.mark.parametrize("path", _ALL_COPY, ids=lambda p: p.name)
+@pytest.mark.parametrize("key", _DIRECTION_ISSUES)
+def test_direction_repair_says_no_grade_is_shown(path: Path, key: str) -> None:
+    text = _issue_text(path, key)
+    assert ("Tills riktningen stämmer visas inget betyg, och ekonomin räknas med schabloner."
+            if path.name == "sv.json" else
+            "Until the direction is right, no grade is shown and the economics use rule-of-thumb "
+            "figures.") in text
+    for old in _OLD_GRADE_PROMISES:
+        assert old not in text, (path.name, key, old)

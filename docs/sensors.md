@@ -14,7 +14,7 @@ Entity names are translated (English and Swedish bundled; other languages fall b
 | `sensor.wolta_payback_time` | yr | Payback of the battery investment from the battery-only savings stream. `unknown` when the stream never repays the cost within the projection horizon. SE zones only. |
 | `sensor.wolta_actual_savings_this_year` | SEK / EUR | Actual savings this year for the whole plant, solar and battery together. SE zones only. |
 | `sensor.wolta_data_status` | timestamp | Last data point uploaded (diagnostic). Always available. |
-| `sensor.wolta_status` | enum | Computation status: `done` / `computing` / `waiting_for_data` / `measuring_battery` / `needs_battery_input` / `error` (displayed translated). The two battery states apply only while the backend is measuring a newly declared battery — see [Setup flow](../README.md#setup-flow). Always available. |
+| `sensor.wolta_status` | enum | Computation status: `done` / `computing` / `waiting_for_data` / `measuring_battery` / `needs_battery_input` / `error` (displayed translated). The two battery states apply only while the backend is measuring a newly declared battery — see [Setup flow](../README.md#setup-flow). Always available. The attribute `grade_withheld` is there only when Wolta's data check has rejected your data, so that no grade is shown; its value is the reason code `data_untrustworthy` (server API 0.173.0 or newer). |
 
 A **Recompute** button lets you trigger an immediate recompute outside the automatic schedule.
 
@@ -70,7 +70,7 @@ Reason codes in `comparison_reasons`, with the sentences wolta.se shows for them
 | `soc_gate:coverage` | The SoC data is not enough to measure capacity and efficiency for every battery and level in the period. |
 | `multi_unit_soc` | The battery reports state of charge from several units, which Wolta could not read as one battery. The grade is therefore not compared. |
 | `power_unknown` | Wolta has no measured power for the battery, only the nameplate power. The grade is therefore not compared. |
-| `data_untrustworthy` | The flows from the plant failed the data check, for example swapped charge fields or an energy balance that does not add up. The grade is not compared until this is corrected. |
+| `data_untrustworthy` | The flows from the plant failed the data check, for example swapped charge fields or an energy balance that does not add up. No grade is shown until this is corrected (server API 0.173.0 or newer; older servers show the grade but do not compare it). |
 | `owner_window` | You have set a grade window of your own. |
 | `reservation` | The battery is reserved for services to Svenska kraftnät. |
 | `reserve_high` | The reserve in use is above 20 %. The code is only found on older stored grades. |
@@ -254,3 +254,5 @@ The four monthly cost sensors (see [Monthly cost](#monthly-cost-v0590)) have the
 Most sensors show `unavailable` until the first recompute run completes, which requires at least 7 days of uploaded data (the preliminary optimisation grade, server v0.43.0+). The battery-value and economy sensors (IRR, payback, actual savings) need more: a mature grade (30 days) for IRR/payback/actual savings, and a 180-day window before the battery-value sensor shows a measured figure instead of its modelled fallback. The battery-value sensor also shows the modelled fallback while Wolta reports the charge/discharge direction as reversed (see [Troubleshooting](troubleshooting.md)).
 
 During a recompute (e.g. after changing values), sensors keep their last known values instead of flickering to `unavailable`; retained attributes carry a `computing: true` flag and `sensor.wolta_status` shows **Computing** (`computing`) until the new results land (v0.4.2+). The grade is recomputed first and the economy figures (IRR, payback, actual savings) follow a few minutes later; they hold their previous value in the meantime rather than going `unavailable` (v0.7.1+).
+
+When Wolta's data check has rejected your data, for example because of swapped charge fields or an energy balance that does not add up, no grade is shown (server API 0.173.0 or newer). Both grade sensors are then `unavailable`, also during a recompute, and `sensor.wolta_status` has the attribute `grade_withheld`. The grade comes back by itself when the data for the period is right. See [Troubleshooting](troubleshooting.md).
