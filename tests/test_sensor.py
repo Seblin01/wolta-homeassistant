@@ -637,6 +637,118 @@ def test_fresh_sensor_during_recompute_still_unavailable():
     assert s.available is False
 
 
+# The data check has rejected the metering data (server api 0.173.0): grade_withheld says so and
+# every grade figure is null, also in a window or an own grade (those blocks are absent).
+RESULTS_WITHHELD = {
+    **RESULTS_FULL,
+    "betyg": {
+        **RESULTS_FULL["betyg"],
+        "holistic": {**RESULTS_FULL["betyg"]["holistic"], "score_on": None},
+        "peer": {"n": 0, "percentile": None},
+        "components": [],
+        "grade_withheld": {"reason": "data_untrustworthy"},
+    },
+}
+
+_GRADE_SENSORS = ("optimeringsbetyg", "jamforelsebetyg")
+
+
+def _update(sensor: WoltaSensor, results: dict) -> None:
+    """A new coordinator response, delivered the way Home Assistant delivers it."""
+    _swap_results(sensor, results)
+    sensor.async_write_ha_state = lambda: None
+    sensor._handle_coordinator_update()
+
+
+def _seen(key: str) -> WoltaSensor:
+    """A sensor that has already published a grade and its attributes."""
+    s = _sensor(key, RESULTS_FULL)
+    assert s.native_value is not None
+    assert "reason" not in s.extra_state_attributes
+    return s
+
+
+@pytest.mark.parametrize("status", ["done", "running"])
+@pytest.mark.parametrize("key", _GRADE_SENSORS)
+def test_withheld_grade_is_unavailable_at_once(key, status):
+    """No grade is shown, not even the last known one while the server computes."""
+    s = _seen(key)
+    _update(s, {**RESULTS_WITHHELD, "status": status})
+    assert s.available is False
+    assert s.native_value is None
+
+
+@pytest.mark.parametrize("status, state", [("done", "done"), ("running", "computing")])
+def test_status_sensor_says_why_the_grade_is_withheld(status, state):
+    """Home Assistant drops every attribute of an unavailable entity, so the reason is on the
+    status sensor, which is always available. The server's code, as it is; the state is still
+    that of the computation."""
+    s = _sensor("status", {**RESULTS_WITHHELD, "status": status})
+    assert s.available is True
+    assert s.native_value == state
+    assert s.extra_state_attributes["grade_withheld"] == "data_untrustworthy"
+
+
+@pytest.mark.parametrize("results", [
+    RESULTS_FULL,
+    RESULTS_RECOMPUTING,
+    {**RESULTS_FULL, "betyg": {**RESULTS_FULL["betyg"], "grade_withheld": None}},
+], ids=["absent", "no_grade_block", "null"])
+def test_status_sensor_has_no_grade_withheld_otherwise(results):
+    assert "grade_withheld" not in _sensor("status", results).extra_state_attributes
+
+
+@pytest.mark.parametrize("key", _GRADE_SENSORS)
+def test_withheld_grade_does_not_come_back_during_a_recompute(key):
+    """The figure from before the data check rejected the data is forgotten: a later recompute
+    (no grade block at all) must not bring it back."""
+    s = _seen(key)
+    _update(s, {**RESULTS_WITHHELD, "status": "done"})
+    _update(s, RESULTS_RECOMPUTING)
+    assert s.available is False
+    assert s.native_value is None
+    assert "computing" not in s.extra_state_attributes
+    _update(s, {**RESULTS_RECOMPUTING, "status": "done"})
+    assert s.available is False
+
+
+@pytest.mark.parametrize("key", _GRADE_SENSORS)
+def test_grade_returns_once_the_data_is_accepted(key):
+    s = _seen(key)
+    _update(s, {**RESULTS_WITHHELD, "status": "done"})
+    _update(s, RESULTS_FULL)
+    assert s.available is True
+    assert s.native_value == pytest.approx(82.0, abs=0.01)
+    _update(s, RESULTS_RECOMPUTING)
+    assert s.native_value == pytest.approx(82.0, abs=0.01), "retained again, as before"
+
+
+def test_withheld_grade_leaves_other_sensors_retained_values_alone():
+    """Only the grade is withheld: the economy sensors still ride out a recompute."""
+    s = _sensor("irr", RESULTS_FULL)
+    irr = s.native_value
+    assert irr is not None
+    _update(s, {**RESULTS_WITHHELD, "decision": None, "status": "running"})
+    assert s.available is True
+    assert s.native_value == irr
+
+
+@pytest.mark.parametrize("extra", [{}, {"grade_withheld": None}], ids=["absent", "null"])
+@pytest.mark.parametrize("key", _GRADE_SENSORS)
+def test_missing_grade_without_grade_withheld_is_as_before(key, extra):
+    """Older servers send no grade_withheld: unavailable when nothing is computing, the last
+    value and attributes flagged computing while something is."""
+    betyg = {k: v for k, v in RESULTS_WITHHELD["betyg"].items() if k != "grade_withheld"}
+    results = {**RESULTS_WITHHELD, "betyg": {**betyg, **extra}}
+    s = _seen(key)
+    _update(s, {**results, "status": "running"})
+    assert s.available is True
+    assert s.native_value == pytest.approx(82.0, abs=0.01)
+    assert s.extra_state_attributes["computing"] is True
+    _update(s, {**results, "status": "done"})
+    assert s.available is False
+
+
 def test_status_sensor_mapping():
     """The status sensor maps server status → stable slugs (the display is translated via translation_key)."""
     cases = [

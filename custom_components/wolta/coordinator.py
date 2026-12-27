@@ -752,7 +752,7 @@ _ISSUE_NAMEPLATE_POWER = "nameplate_power"
 _ISSUE_BATTERY_NEEDS_INPUT = "battery_needs_input"
 # The household energy balance does not add up (backend spec 2026-09-28): the battery takes
 # more than solar and grid deliver in a large share of the data, so the sensors don't describe
-# the whole house and the grade is kept out of the peer comparison. The backend decides
+# the whole house and the server gives no grade (api 0.173.0). The backend decides
 # (`energy_balance.excluded`, one derivation) - we never re-derive its threshold here. One
 # issue id per entry; the translation key carries the cause (solar_low/import_low/
 # source_missing/unclear), so a changed cause re-renders the same issue.

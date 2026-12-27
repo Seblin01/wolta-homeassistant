@@ -160,6 +160,21 @@ def _period_end_ts(results: dict) -> datetime | None:
     return parsed
 
 
+def _grade_withheld(results: dict) -> dict | None:
+    """results.betyg.grade_withheld, {reason} (server api 0.173.0): the data check has rejected
+    the metering data and the server sends no grade figures at all. Absent otherwise and on older
+    servers, which leaves everything as it was."""
+    return (results.get("betyg") or {}).get("grade_withheld")
+
+
+def _grade_withheld_attr(results: dict) -> dict[str, Any]:
+    """Why there is no grade, on the status sensor: Home Assistant drops every attribute of an
+    unavailable entity, so the grade sensors cannot say it themselves. The server's code as it
+    is (data_untrustworthy), like the other codes there; omitted when the grade is not withheld."""
+    withheld = _grade_withheld(results)
+    return {} if withheld is None else {"grade_withheld": withheld.get("reason")}
+
+
 def _betyg_available(data: WoltaData) -> bool:
     return _betyg_score(data) is not None
 
@@ -559,6 +574,7 @@ SENSOR_DESCRIPTIONS: tuple[WoltaSensorEntityDescription, ...] = (
             KEY_BATTERY_STATUS: data.battery_status,
             "detect_days": (data.battery_detect or {}).get("n_days"),
             "detect_min_days": data.detect_min_days,
+            **_grade_withheld_attr(data.results),
         },
     ),
     WoltaSensorEntityDescription(
@@ -983,6 +999,10 @@ def _device_info(entry: ConfigEntry) -> DeviceInfo:
     )
 
 
+# The sensors whose value is a grade: these forget it when the server withholds the grade.
+_GRADE_KEYS = frozenset({"optimeringsbetyg", "jamforelsebetyg"})
+
+
 class WoltaSensor(CoordinatorEntity[WoltaCoordinator], SensorEntity):
     """A single Wolta sensor backed by the coordinator."""
 
@@ -1064,6 +1084,21 @@ class WoltaSensor(CoordinatorEntity[WoltaCoordinator], SensorEntity):
         if self.entity_description.available_fn(data):
             self._last_attrs = attrs
         return attrs
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """A withheld grade is forgotten before the state is written: otherwise the figure from
+        before the data check rejected the data would come back as the last known value during
+        this or a later recompute."""
+        data = self.coordinator.data
+        if (
+            self.entity_description.key in _GRADE_KEYS
+            and data is not None
+            and _grade_withheld(data.results) is not None
+        ):
+            self._last_value = None
+            self._last_attrs = None
+        super()._handle_coordinator_update()
 
 
 class WoltaMonthlySavingSensor(WoltaSensor):
