@@ -91,9 +91,12 @@ The Wolta device page has a **Visit** link that opens your plant on wolta.se, us
 
 The read link above covers viewing your results — grade breakdown, economy drill-downs, history — but not changing them. Editing anything on wolta.se (economy, tariff, grade window, technical fields, deleting the plant, sharing, rotating the link) requires linking the plant to a wolta.se account — it is the only way to change a Home-Assistant-created plant from wolta.se.
 
-Open the integration's **Configure** dialog (Settings → Devices & Services → Wolta → Configure) and choose **Link to a wolta.se account** instead of **Settings**. The flow mints a one-time linking code, shown on screen. Sign in or create an account at wolta.se, go to **Account → Link plant**, and enter the code there.
+Open the integration's **Configure** dialog (Settings → Devices & Services → Wolta → Configure) and choose **Link to a wolta.se account** instead of **Settings**. The flow mints a one-time linking code, shown on screen.
 
-The code is valid for 10 minutes and can be used once. If it expires before you enter it, or you've already used it, open the menu again to mint a fresh one.
+- **Not signed in:** go to [wolta.se/konto](https://wolta.se/konto), enter your email address and the code, and open the link in the email. If you do not have an account yet, it is created when you answer yes there. Then answer yes to the plant under **My plants** (Mina anläggningar). The plant is not linked until you do, and it waits for your answer for up to 30 days.
+- **Already signed in:** enter the code under **My account → Link plant** (Mitt konto → Koppla anläggning). The plant is linked right away.
+
+The code is valid for 10 minutes and can be used once. If it expires before you enter it, open the menu again to mint a fresh one. If you have used it but no email arrives, request a new link at wolta.se/konto with the same address. You do not need a new code.
 
 ## State of charge (SoC) monitoring
 

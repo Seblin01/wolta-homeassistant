@@ -672,7 +672,7 @@
       },
       "account_link": {
         "title": "Link to a wolta.se account",
-        "description": "Your linking code is **{code}**.\n\nGo to wolta.se/konto, enter your email address and paste the code — if you do not have an account yet, one is created when you confirm the email. If you are already signed in, go to Account → Link plant instead. The code is valid for 10 minutes. Minting a new code invalidates any earlier one, even if it hasn't expired yet."
+        "description": "Your linking code is **{code}**.\n\nGo to wolta.se/konto, enter your email address and paste the code. Open the link in the email to sign in. If you do not have an account yet, it is created when you open the link and answer yes. Then answer yes to the plant under My plants (Mina anläggningar) to link it to the account.\n\nAlready signed in? Enter the code under My account → Link plant (Mitt konto → Koppla anläggning) instead.\n\nThe code is valid for 10 minutes. Minting a new code invalidates any earlier one, even if it hasn't expired yet."
       },
       "zone_correction": {
         "title": "Correct the price zone",
